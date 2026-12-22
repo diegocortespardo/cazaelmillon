@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caza el Millón - Trivia Show</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Rajdhani para look de TV -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        /* Configuración base y tema de estudio de TV */
+        :root {
+            --bg-deep: #030712;
+            --bg-radial: radial-gradient(circle at 50% 25%, #0c1f4a 0%, #060e24 55%, #02040a 100%);
+            --gold: #f59e0b;
+            --gold-light: #fcd34d;
+            --cyan-neon: #22d3ee;
+            --correct: #10b981;
+            --wrong: #ef4444;
+            --suspense: #f97316;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-radial);
+            background-color: var(--bg-deep);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-display {
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        /* Efecto de haces de luz sutiles del estudio */
+        .spotlight-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse 60% 40% at 15% 0%, rgba(34, 211, 238, 0.08), transparent 70%),
+                radial-gradient(ellipse 60% 40% at 85% 0%, rgba(245, 158, 11, 0.08), transparent 70%),
+                radial-gradient(ellipse 80% 50% at 50% 100%, rgba(37, 99, 235, 0.12), transparent 70%);
+        }
+
+        /* Tarjetas de categoría */
+        .category-card {
+            background: linear-gradient(145deg, rgba(15, 23, 42, 0.85), rgba(7, 13, 31, 0.92));
+            border: 1.5px solid rgba(56, 189, 248, 0.25);
+            transition: all 0.22s ease;
+        }
+
+        .category-card:hover {
+            border-color: rgba(34, 211, 238, 0.75);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(34, 211, 238, 0.18);
+        }
+
+        .category-card.selected {
+            border-color: var(--gold-light);
+            background: linear-gradient(145deg, rgba(30, 58, 138, 0.75), rgba(15, 23, 42, 0.95));
+            box-shadow: 0 0 22px rgba(245, 158, 11, 0.4), inset 0 0 12px rgba(245, 158, 11, 0.15);
+        }
+
+        /* Botones de dificultad */
+        .diff-btn {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1.5px solid rgba(148, 163, 184, 0.25);
+            transition: all 0.2s ease;
+        }
+
+        .diff-btn.selected-facil {
+            border-color: #34d399;
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.35);
+        }
+
+        .diff-btn.selected-medio {
+            border-color: #fbbf24;
+            background: rgba(245, 158, 11, 0.2);
+            color: #fde68a;
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+        }
+
+        .diff-btn.selected-dificil {
+            border-color: #f87171;
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.35);
+        }
+
+        /* Diseño clásico hexagonal/biselado de TV para pregunta y opciones */
+        .tv-panel {
+            position: relative;
+            background: linear-gradient(180deg, #0b1936 0%, #050d21 100%);
+            border: 2px solid #38bdf8;
+            box-shadow: 0 0 28px rgba(34, 211, 238, 0.2), inset 0 0 20px rgba(34, 211, 238, 0.08);
+            clip-path: polygon(24px 0%, calc(100% - 24px) 0%, 100% 50%, calc(100% - 24px) 100%, 24px 100%, 0% 50%);
+        }
+
+        @media (max-width: 640px) {
+            .tv-panel {
+                clip-path: polygon(14px 0%, calc(100% - 14px) 0%, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0% 50%);
+            }
+        }
+
+        .answer-btn {
+            position: relative;
+            background: linear-gradient(180deg, #0f1f44 0%, #071026 100%);
+            border: 2px solid rgba(56, 189, 248, 0.65);
+            clip-path: polygon(20px 0%, calc(100% - 20px) 0%, 100% 50%, calc(100% - 20px) 100%, 20px 100%, 0% 50%);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .answer-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #1d356b 0%, #0c1b3d 100%);
+            border-color: var(--gold-light);
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
+            transform: scale(1.015);
+        }
+
+        .answer-btn:disabled {
+            cursor: default;
+        }
+
+        /* Estados dramáticos de respuesta */
+        .answer-suspense {
+            background: linear-gradient(180deg, #ea580c 0%, #9a3412 100%) !important;
+            border-color: #fde047 !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 28px rgba(249, 115, 22, 0.75) !important;
+            animation: pulseSuspense 0.6s infinite alternate;
+        }
+
+        .answer-correct {
+            background: linear-gradient(180deg, #10b981 0%, #047857 100%) !important;
+            border-color: #a7f3d0 !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 32px rgba(16, 185, 129, 0.85) !important;
+            animation: flashCorrect 0.45s ease 2;
+        }
+
+        .answer-wrong {
+            background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%) !important;
+            border-color: #fecaca !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 28px rgba(239, 68, 68, 0.75) !important;
+        }
+
+        @keyframes pulseSuspense {
+            from { filter: brightness(1); }
+            to { filter: brightness(1.25); }
+        }
+
+        @keyframes flashCorrect {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.4); }
+        }
+
+        /* Botón principal dorado */
+        .btn-gold {
+            background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+            color: #030712;
+            box-shadow: 0 6px 24px rgba(245, 158, 11, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .btn-gold:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 30px rgba(245, 158, 11, 0.6);
+        }
+
+        .btn-gold:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Transición de pantallas */
+        .fade-in {
+            animation: fadeIn 0.35s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Temporizador circular */
+        .timer-ring {
+            transition: stroke-dashoffset 0.95s linear, stroke 0.3s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        .timer-urgent {
+            animation: urgentBeat 0.5s infinite alternate;
+        }
+
+        @keyframes urgentBeat {
+            from { transform: scale(1); }
+            to { transform: scale(1.08); }
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between">
+    <div class="spotlight-bg"></div>
+
+    <!-- Barra superior -->
+    <header class="relative z-10 w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-300 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/30 border border-amber-200/60">
+                <i class="ph-fill ph-sparkle text-slate-950 text-xl"></i>
+            </div>
+            <div>
+                <h1 class="font-display font-bold text-2xl sm:text-3xl tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 leading-none">
+                    CAZA EL MILLÓN
+                </h1>
+                <p class="text-[11px] uppercase tracking-[0.22em] text-cyan-300/80 font-semibold">Trivia Show</p>
+            </div>
+        </div>
+
+        <!-- Botón de sonido -->
+        <button id="soundToggle" type="button" aria-label="Activar o desactivar sonido"
+            class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900/80 border border-cyan-500/35 text-cyan-200 hover:border-amber-400/70 hover:text-amber-300 transition text-sm font-medium backdrop-blur-sm">
+            <i id="soundIcon" class="ph-fill ph-speaker-high text-lg"></i>
+            <span id="soundText" class="hidden sm:inline">Sonido: ON</span>
+        </button>
+    </header>
+
+    <!-- Contenedor principal -->
+    <main class="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 py-4 flex items-center justify-center">
+
+        <!-- PANTALLA 1: SELECCIÓN DE CATEGORÍA Y DIFICULTAD -->
+        <section id="setupScreen" class="w-full fade-in">
+            <div class="text-center mb-6">
+                <h2 class="font-display text-3xl sm:text-4xl font-bold text-white tracking-wide">
+                    Configura tu Ronda
+                </h2>
+                <p class="text-slate-300 text-sm sm:text-base mt-1">
+                    Elige una categoría y el nivel de dificultad. Tendrás <span class="text-amber-300 font-semibold">15 segundos</span> para responder.
+                </p>
+            </div>
+
+            <!-- Paso 1: Categorías -->
+            <div class="mb-6">
+                <p class="text-xs uppercase tracking-[0.2em] text-cyan-300 font-semibold mb-3 flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-400/50 inline-flex items-center justify-center text-[11px]">1</span>
+                    Selecciona una Categoría
+                </p>
+                <div id="categoriesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                    <!-- Se llena dinámicamente con JS -->
+                </div>
+            </div>
+
+            <!-- Paso 2: Dificultad -->
+            <div class="mb-8">
+                <p class="text-xs uppercase tracking-[0.2em] text-cyan-300 font-semibold mb-3 flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-400/50 inline-flex items-center justify-center text-[11px]">2</span>
+                    Selecciona la Dificultad
+                </p>
+                <div class="grid grid-cols-3 gap-3 sm:gap-4 max-w-xl mx-auto">
+                    <button type="button" data-diff="facil" class="diff-btn rounded-xl py-3.5 px-3 font-semibold text-sm sm:text-base text-slate-200 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2">
+                        <i class="ph-fill ph-star text-emerald-400 text-lg"></i>
+                        <span>Fácil</span>
+                    </button>
+                    <button type="button" data-diff="medio" class="diff-btn rounded-xl py-3.5 px-3 font-semibold text-sm sm:text-base text-slate-200 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2">
+                        <i class="ph-fill ph-fire text-amber-400 text-lg"></i>
+                        <span>Medio</span>
+                    </button>
+                    <button type="button" data-diff="dificil" class="diff-btn rounded-xl py-3.5 px-3 font-semibold text-sm sm:text-base text-slate-200 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2">
+                        <i class="ph-fill ph-skull text-rose-400 text-lg"></i>
+                        <span>Difícil</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Botón de inicio -->
+            <div class="flex flex-col items-center gap-2">
+                <button id="startBtn" type="button" disabled
+                    class="btn-gold font-display font-bold text-xl sm:text-2xl tracking-wider uppercase px-10 py-3.5 rounded-full flex items-center gap-3">
+                    <i class="ph-fill ph-play text-xl"></i>
+                    <span>Iniciar Ronda</span>
+                </button>
+                <p id="setupHint" class="text-xs text-slate-400 mt-1">Selecciona una categoría y una dificultad para comenzar</p>
+                <p id="deckStatusHome" class="hidden text-xs font-semibold text-cyan-300/90 bg-slate-900/80 border border-cyan-500/30 rounded-full px-3.5 py-1 mt-1"></p>
+                <button id="resetAllBtn" type="button"
+                    class="mt-3 text-[11px] uppercase tracking-widest text-slate-400 hover:text-amber-300 transition inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-700/70 hover:border-amber-400/50 bg-slate-900/50">
+                    <i class="ph-bold ph-arrow-counter-clockwise"></i>
+                    <span>Reiniciar historial de preguntas</span>
+                </button>
+                <p id="resetConfirmMsg" class="hidden text-xs text-emerald-300 font-medium mt-1 fade-in"></p>
+            </div>
+        </section>
+
+        <!-- PANTALLA 2: JUEGO (1 PREGUNTA) -->
+        <section id="gameScreen" class="hidden w-full max-w-4xl fade-in">
+            <!-- Encabezado de ronda: Etiquetas + Temporizador -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                    <span id="badgeCategory" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-cyan-400/50 text-cyan-200 text-sm font-semibold">
+                        <!-- Categoría -->
+                    </span>
+                    <span id="badgeDifficulty" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold border">
+                        <!-- Dificultad -->
+                    </span>
+                    <span id="badgeRemaining" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/85 border border-slate-600/60 text-slate-300 text-xs font-semibold">
+                        <!-- Preguntas disponibles -->
+                    </span>
+                </div>
+
+                <!-- Temporizador circular de 15 segundos -->
+                <div id="timerContainer" class="relative w-20 h-20 flex items-center justify-center">
+                    <svg class="w-20 h-20" viewBox="0 0 80 80">
+                        <circle cx="40" cy="40" r="34" fill="rgba(2, 6, 23, 0.85)" stroke="rgba(148, 163, 184, 0.25)" stroke-width="6"></circle>
+                        <circle id="timerCircle" class="timer-ring" cx="40" cy="40" r="34" fill="none" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"
+                            stroke-dasharray="213.628" stroke-dashoffset="0"></circle>
+                    </svg>
+                    <span id="timerNumber" class="font-display font-bold text-3xl text-white absolute leading-none">15</span>
+                </div>
+            </div>
+
+            <!-- Panel de Pregunta -->
+            <div id="deckNotice" class="hidden mb-4 py-2 px-4 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-200 text-center text-sm font-medium fade-in">
+                <!-- Aviso de mazo reiniciado -->
+            </div>
+            <div class="tv-panel px-8 sm:px-14 py-6 sm:py-8 mb-6 text-center">
+                <p id="questionText" class="text-lg sm:text-2xl font-semibold text-white leading-snug">
+                    <!-- Pregunta -->
+                </p>
+            </div>
+
+            <!-- Opciones A, B, C, D -->
+            <div id="optionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 mb-6">
+                <!-- Botones generados por JS -->
+            </div>
+
+            <!-- Mensaje de resultado (Correcta / Incorrecta / Tiempo agotado) -->
+            <div id="resultBanner" class="hidden text-center py-3 px-5 rounded-xl border mb-5 font-display text-xl sm:text-2xl font-bold tracking-wide fade-in">
+                <!-- Mensaje dinámico -->
+            </div>
+
+            <!-- Botones de acción tras finalizar la ronda -->
+            <div id="postRoundActions" class="hidden flex-wrap items-center justify-center gap-3 fade-in">
+                <button id="replaySameBtn" type="button"
+                    class="px-6 py-3 rounded-full bg-slate-800/90 border border-cyan-400/60 text-cyan-200 hover:bg-slate-700 font-semibold text-sm sm:text-base flex items-center gap-2 transition">
+                    <i class="ph-bold ph-arrows-clockwise"></i>
+                    <span>Otra de esta categoría</span>
+                </button>
+                <button id="backHomeBtn" type="button"
+                    class="btn-gold font-display font-bold text-lg sm:text-xl tracking-wider uppercase px-8 py-3 rounded-full flex items-center gap-2">
+                    <i class="ph-bold ph-house"></i>
+                    <span>Nueva Ronda</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Pie de página discreto -->
+    <footer class="relative z-10 w-full text-center py-3 px-4 text-xs text-slate-500">
+        Caza el Millón • El conteo de puntos se lleva de forma externa
+    </footer>
+
+    <script>
+        /* =====================================================================
+           1. DEFINICIÓN DE CATEGORÍAS E ICONOS
+           ===================================================================== */
+        const CATEGORIES = [
+            { id: 'geografia', name: 'Geografía', icon: 'ph-globe-hemisphere-west', color: 'text-sky-400' },
+            { id: 'tecnologia', name: 'Tecnología y Ciencia', icon: 'ph-atom', color: 'text-cyan-400' },
+            { id: 'deporte', name: 'Deportes', icon: 'ph-trophy', color: 'text-amber-400' },
+            { id: 'cine', name: 'Cine y TV', icon: 'ph-film-slate', color: 'text-purple-400' },
+            { id: 'historia', name: 'Historia', icon: 'ph-scroll', color: 'text-orange-400' },
+            { id: 'cultura', name: 'Arte y Cultura', icon: 'ph-palette', color: 'text-pink-400' },
+            { id: 'musica', name: 'Música', icon: 'ph-music-notes', color: 'text-emerald-400' },
+            { id: 'general', name: 'Cultura General', icon: 'ph-lightbulb', color: 'text-indigo-400' }
+        ];
+
+        const DIFF_META = {
+            facil: { label: 'Fácil', icon: 'ph-star', classes: 'bg-emerald-500/15 border-emerald-400/60 text-emerald-300' },
+            medio: { label: 'Medio', icon: 'ph-fire', classes: 'bg-amber-500/15 border-amber-400/60 text-amber-300' },
+            dificil: { label: 'Difícil', icon: 'ph-skull', classes: 'bg-rose-500/15 border-rose-400/60 text-rose-300' }
+        };
+
+        /* =====================================================================
+           2. BASE DE DATOS DE PREGUNTAS (8 Categorías x 3 Dificultades x 20 c/u = 480)
+           ===================================================================== */
+        const QUESTIONS_DB = {
+            geografia: {
+                facil: [
+                    { q: '¿Cuál es el río más largo de América del Sur?', options: ['Orinoco', 'Amazonas', 'Paraná', 'Magdalena'], answer: 1 },
+                    { q: '¿En qué continente se encuentra el desierto del Sahara?', options: ['Asia', 'África', 'América', 'Oceanía'], answer: 1 },
+                    { q: '¿Cuál es la capital de Japón?', options: ['Kioto', 'Osaka', 'Tokio', 'Seúl'], answer: 2 },
+                    { q: '¿Cuál es el océano más grande del mundo?', options: ['Atlántico', 'Índico', 'Ártico', 'Pacífico'], answer: 3 },
+                    { q: '¿En qué país se encuentra la Torre Eiffel?', options: ['Italia', 'Francia', 'España', 'Bélgica'], answer: 1 },
+                    { q: '¿Cuál es la capital de México?', options: ['Guadalajara', 'Monterrey', 'Ciudad de México', 'Puebla'], answer: 2 },
+                    { q: '¿Cuál es el país más grande del mundo en superficie?', options: ['Canadá', 'China', 'Estados Unidos', 'Rusia'], answer: 3 },
+                    { q: '¿En qué continente está ubicado Brasil?', options: ['América del Norte', 'América del Sur', 'Europa', 'África'], answer: 1 },
+                    { q: '¿Cuál es la capital de España?', options: ['Barcelona', 'Sevilla', 'Madrid', 'Valencia'], answer: 2 },
+                    { q: '¿Qué cordillera se extiende a lo largo del oeste de Sudamérica?', options: ['Los Alpes', 'El Himalaya', 'Los Andes', 'Los Apalaches'], answer: 2 },
+                    { q: '¿Cuál es la capital de Italia?', options: ['Milán', 'Venecia', 'Nápoles', 'Roma'], answer: 3 },
+                    { q: '¿En qué país se encuentran las pirámides de Guiza?', options: ['Marruecos', 'Egipto', 'Túnez', 'Argelia'], answer: 1 },
+                    { q: '¿Cuál es la capital de Argentina?', options: ['Córdoba', 'Rosario', 'Buenos Aires', 'Mendoza'], answer: 2 },
+                    { q: '¿Qué isla es famosa por tener canguros y koalas en estado salvaje?', options: ['Madagascar', 'Australia', 'Groenlandia', 'Islandia'], answer: 1 },
+                    { q: '¿Cuál es la montaña más alta de la Tierra?', options: ['K2', 'Aconcagua', 'Everest', 'Kilimanjaro'], answer: 2 },
+                    { q: '¿En qué país se ubica el Gran Cañón?', options: ['Canadá', 'México', 'Estados Unidos', 'Australia'], answer: 2 },
+                    { q: '¿Cuál es la capital de Alemania?', options: ['Múnich', 'Hamburgo', 'Fráncfort', 'Berlín'], answer: 3 },
+                    { q: '¿Qué océano separa América de Europa?', options: ['Pacífico', 'Atlántico', 'Índico', 'Antártico'], answer: 1 },
+                    { q: '¿En qué país se encuentra la Gran Muralla?', options: ['Japón', 'Corea del Sur', 'China', 'Mongolia'], answer: 2 },
+                    { q: '¿Cuál es la capital de Colombia?', options: ['Medellín', 'Cali', 'Cartagena', 'Bogotá'], answer: 3 }
+                ],
+                medio: [
+                    { q: '¿Cuál es la capital de Australia?', options: ['Sídney', 'Melbourne', 'Canberra', 'Perth'], answer: 2 },
+                    { q: '¿Qué país tiene la mayor cantidad de islas en el mundo?', options: ['Filipinas', 'Suecia', 'Indonesia', 'Japón'], answer: 1 },
+                    { q: '¿En qué país se encuentra la ciudad antigua de Petra?', options: ['Egipto', 'Jordania', 'Líbano', 'Marruecos'], answer: 1 },
+                    { q: '¿Cuál es la capital de Canadá?', options: ['Toronto', 'Vancouver', 'Montreal', 'Ottawa'], answer: 3 },
+                    { q: '¿Qué río atraviesa la ciudad de París?', options: ['Támesis', 'Danubio', 'Sena', 'Rin'], answer: 2 },
+                    { q: '¿En qué país se encuentra el lago Titicaca junto con Perú?', options: ['Chile', 'Ecuador', 'Bolivia', 'Colombia'], answer: 2 },
+                    { q: '¿Cuál es la capital de Turquía?', options: ['Estambul', 'Ankara', 'Esmirna', 'Antalya'], answer: 1 },
+                    { q: '¿Qué país africano nunca fue colonizado por potencias europeas?', options: ['Kenia', 'Nigeria', 'Etiopía', 'Ghana'], answer: 2 },
+                    { q: '¿Cuál es la capital de Marruecos?', options: ['Casablanca', 'Marrakech', 'Rabat', 'Fez'], answer: 2 },
+                    { q: '¿Qué mar separa a Europa de África?', options: ['Mar Rojo', 'Mar Negro', 'Mar Mediterráneo', 'Mar Báltico'], answer: 2 },
+                    { q: '¿En qué país está ubicado el volcán Fuji?', options: ['China', 'Japón', 'Filipinas', 'Indonesia'], answer: 1 },
+                    { q: '¿Cuál es la capital de Noruega?', options: ['Estocolmo', 'Helsinki', 'Copenhague', 'Oslo'], answer: 3 },
+                    { q: '¿Qué ciudad europea está construida sobre dos continentes?', options: ['Atenas', 'Estambul', 'Lisboa', 'Viena'], answer: 1 },
+                    { q: '¿Cuál es la capital de Egipto?', options: ['Alejandría', 'Lúxor', 'El Cairo', 'Giza'], answer: 2 },
+                    { q: '¿En qué continente se encuentra el desierto de Atacama?', options: ['África', 'América del Sur', 'Asia', 'Oceanía'], answer: 1 },
+                    { q: '¿Qué país sudamericano no tiene salida al mar junto con Bolivia?', options: ['Uruguay', 'Paraguay', 'Ecuador', 'Guyana'], answer: 1 },
+                    { q: '¿Cuál es la capital de Suiza?', options: ['Zúrich', 'Ginebra', 'Basilea', 'Berna'], answer: 3 },
+                    { q: '¿Qué río pasa por la ciudad de Londres?', options: ['Támesis', 'Sena', 'Elba', 'Tíber'], answer: 0 },
+                    { q: '¿En qué país se encuentran las Cataratas del Iguazú junto con Brasil?', options: ['Uruguay', 'Paraguay', 'Argentina', 'Chile'], answer: 2 },
+                    { q: '¿Cuál es la isla más grande del mundo que no es un continente?', options: ['Madagascar', 'Borneo', 'Nueva Guinea', 'Groenlandia'], answer: 3 }
+                ],
+                dificil: [
+                    { q: '¿Cuál es la capital de Kazajistán?', options: ['Almatý', 'Astaná', 'Taskent', 'Biskek'], answer: 1 },
+                    { q: '¿Qué estrecho separa a España de Marruecos?', options: ['Bósforo', 'Ormuz', 'Gibraltar', 'Bering'], answer: 2 },
+                    { q: '¿Cuál es el lago más profundo del mundo?', options: ['Lago Tanganica', 'Lago Superior', 'Lago Baikal', 'Mar Caspio'], answer: 2 },
+                    { q: '¿Cuál es la capital de Bután?', options: ['Katmandú', 'Timbu', 'Daca', 'Naipyidó'], answer: 1 },
+                    { q: '¿Qué país tiene su capital en la ciudad de Ulan Bator?', options: ['Mongolia', 'Uzbekistán', 'Kirguistán', 'Turkmenistán'], answer: 0 },
+                    { q: '¿Qué estrecho separa a Asia de América del Norte?', options: ['Magallanes', 'Bering', 'Malaca', 'Cook'], answer: 1 },
+                    { q: '¿Cuál es la capital de Sri Lanka (sede administrativa)?', options: ['Colombo', 'Sri Jayawardenepura Kotte', 'Kandy', 'Galle'], answer: 1 },
+                    { q: '¿Qué país europeo tiene el nombre oficial de Confederación Helvética?', options: ['Suecia', 'Austria', 'Suiza', 'Liechtenstein'], answer: 2 },
+                    { q: '¿Cuál es la capital de Namibia?', options: ['Gaborone', 'Windhoek', 'Lusaka', 'Maputo'], answer: 1 },
+                    { q: '¿En qué océano se encuentra la Fosa de las Marianas?', options: ['Atlántico', 'Índico', 'Pacífico', 'Ártico'], answer: 2 },
+                    { q: '¿Cuál es la capital de Georgia (el país del Cáucaso)?', options: ['Ereván', 'Bakú', 'Tiflis', 'Sochi'], answer: 2 },
+                    { q: '¿Qué río es el más largo de Europa?', options: ['Danubio', 'Volga', 'Rin', 'Loira'], answer: 1 },
+                    { q: '¿Cuál es la capital de Surinam?', options: ['Georgetown', 'Cayena', 'Paramaribo', 'Belmopán'], answer: 2 },
+                    { q: '¿Qué país africano tiene como capital a Antananarivo?', options: ['Mozambique', 'Madagascar', 'Tanzania', 'Malaui'], answer: 1 },
+                    { q: '¿Cuál es el punto terrestre más bajo de la Tierra?', options: ['Valle de la Muerte', 'Mar Muerto', 'Depresión de Qattara', 'Lago Assal'], answer: 1 },
+                    { q: '¿Qué país posee la ciudad de Dubrovnik?', options: ['Eslovenia', 'Croacia', 'Montenegro', 'Bosnia'], answer: 1 },
+                    { q: '¿Cuál es la capital de Azerbaiyán?', options: ['Tiflis', 'Ereván', 'Bakú', 'Astaná'], answer: 2 },
+                    { q: '¿Qué cadena montañosa separa a Europa de Asia?', options: ['Los Alpes', 'Los Montes Urales', 'Los Pirineos', 'Los Cárpatos'], answer: 1 },
+                    { q: '¿Cuál es la capital de Liechtenstein?', options: ['Vaduz', 'Luxemburgo', 'Andorra la Vieja', 'San Marino'], answer: 0 },
+                    { q: '¿Qué país alberga la mayor parte del desierto del Kalahari?', options: ['Egipto', 'Botsuana', 'Kenia', 'Marruecos'], answer: 1 }
+                ]
+            },
+            tecnologia: {
+                facil: [
+                    { q: '¿Qué planeta es conocido como el "Planeta Rojo"?', options: ['Venus', 'Júpiter', 'Marte', 'Saturno'], answer: 2 },
+                    { q: '¿Cuál es el símbolo químico del agua?', options: ['CO2', 'H2O', 'O2', 'NaCl'], answer: 1 },
+                    { q: '¿Qué significa la sigla "CPU" en informática?', options: ['Unidad Central de Proceso', 'Control de Programas Unidos', 'Centro de Poder Universal', 'Cable Principal de Uso'], answer: 0 },
+                    { q: '¿Qué empresa creó el sistema operativo Windows?', options: ['Apple', 'Google', 'Microsoft', 'IBM'], answer: 2 },
+                    { q: '¿Cuál es el astro más cercano a la Tierra?', options: ['Marte', 'La Luna', 'Venus', 'El Sol'], answer: 1 },
+                    { q: '¿Qué gas respiramos principalmente los seres humanos para vivir?', options: ['Hidrógeno', 'Oxígeno', 'Helio', 'Argón'], answer: 1 },
+                    { q: '¿Qué unidad se utiliza comúnmente para medir la memoria RAM?', options: ['Watts', 'Gigabytes', 'Hertzios', 'Píxeles'], answer: 1 },
+                    { q: '¿Cuál es el órgano más grande del cuerpo humano?', options: ['Hígado', 'Cerebro', 'Piel', 'Pulmón'], answer: 2 },
+                    { q: '¿Qué significa "USB"?', options: ['Universal Serial Bus', 'Unidad de Sistema Básico', 'Ultra Software Base', 'Usuario Seguro Binario'], answer: 0 },
+                    { q: '¿Cuántos huesos tiene aproximadamente un ser humano adulto?', options: ['106', '206', '306', '406'], answer: 1 },
+                    { q: '¿Qué planeta tiene los anillos más visibles del sistema solar?', options: ['Urano', 'Saturno', 'Júpiter', 'Neptuno'], answer: 1 },
+                    { q: '¿Qué navegador web fue desarrollado por Google?', options: ['Firefox', 'Safari', 'Edge', 'Chrome'], answer: 3 },
+                    { q: '¿A qué temperatura en grados Celsius hierve el agua al nivel del mar?', options: ['50 °C', '90 °C', '100 °C', '120 °C'], answer: 2 },
+                    { q: '¿Qué parte de la planta realiza principalmente la fotosíntesis?', options: ['Raíz', 'Tallo', 'Hoja', 'Semilla'], answer: 2 },
+                    { q: '¿Qué sigla designa a la tecnología de conexión inalámbrica local de internet?', options: ['GPS', 'Wi-Fi', 'HDMI', 'PDF'], answer: 1 },
+                    { q: '¿Cuál es el metal líquido a temperatura ambiente?', options: ['Hierro', 'Mercurio', 'Plata', 'Aluminio'], answer: 1 },
+                    { q: '¿Qué dispositivo convierte documentos en papel a formato digital?', options: ['Impresora', 'Escáner', 'Monitor', 'Proyector'], answer: 1 },
+                    { q: '¿Cuál es el planeta más grande del sistema solar?', options: ['Saturno', 'Tierra', 'Júpiter', 'Neptuno'], answer: 2 },
+                    { q: '¿Qué empresa fabrica el teléfono iPhone?', options: ['Samsung', 'Apple', 'Sony', 'Huawei'], answer: 1 },
+                    { q: '¿Cómo se llama el satélite natural de la Tierra?', options: ['Fobos', 'Europa', 'Titán', 'Luna'], answer: 3 }
+                ],
+                medio: [
+                    { q: '¿Qué elemento químico tiene el símbolo "Au"?', options: ['Plata', 'Aluminio', 'Oro', 'Argón'], answer: 2 },
+                    { q: '¿En qué año se lanzó el primer iPhone de Apple?', options: ['2005', '2007', '2008', '2010'], answer: 1 },
+                    { q: '¿Qué científico formuló la teoría de la relatividad general?', options: ['Isaac Newton', 'Nikola Tesla', 'Albert Einstein', 'Niels Bohr'], answer: 2 },
+                    { q: '¿Qué lenguaje se utiliza principalmente para estructurar páginas web?', options: ['Python', 'HTML', 'SQL', 'C++'], answer: 1 },
+                    { q: '¿Cuántos cromosomas tiene normalmente una célula humana?', options: ['23', '42', '46', '52'], answer: 2 },
+                    { q: '¿Quién es considerado el cofundador de Microsoft junto a Bill Gates?', options: ['Steve Jobs', 'Paul Allen', 'Larry Page', 'Jeff Bezos'], answer: 1 },
+                    { q: '¿Cuál es el elemento químico más abundante en el universo?', options: ['Oxígeno', 'Carbono', 'Helio', 'Hidrógeno'], answer: 3 },
+                    { q: '¿Qué significa la sigla "AI" o "IA" en tecnología?', options: ['Acceso Inalámbrico', 'Inteligencia Artificial', 'Archivo Interno', 'Interfaz Avanzada'], answer: 1 },
+                    { q: '¿Qué científico propuso las tres leyes del movimiento?', options: ['Galileo Galilei', 'Isaac Newton', 'Johannes Kepler', 'Michael Faraday'], answer: 1 },
+                    { q: '¿Cuál es la velocidad aproximada de la luz en el vacío?', options: ['30,000 km/s', '150,000 km/s', '300,000 km/s', '1,000,000 km/s'], answer: 2 },
+                    { q: '¿Qué componente de la PC se encarga principalmente de procesar gráficos?', options: ['SSD', 'GPU', 'Fuente de poder', 'BIOS'], answer: 1 },
+                    { q: '¿Qué científico descubrió la penicilina en 1928?', options: ['Louis Pasteur', 'Alexander Fleming', 'Robert Koch', 'Edward Jenner'], answer: 1 },
+                    { q: '¿Qué gas compone aproximadamente el 78% de la atmósfera terrestre?', options: ['Oxígeno', 'Dióxido de carbono', 'Nitrógeno', 'Argón'], answer: 2 },
+                    { q: '¿Qué empresa compró YouTube en el año 2006?', options: ['Meta', 'Microsoft', 'Google', 'Amazon'], answer: 2 },
+                    { q: '¿Cómo se llama el proceso por el cual un sólido pasa directamente a gas?', options: ['Fusión', 'Condensación', 'Sublimación', 'Solidificación'], answer: 2 },
+                    { q: '¿Qué unidad se utiliza para medir la resistencia eléctrica?', options: ['Voltio', 'Amperio', 'Ohmio', 'Vatio'], answer: 2 },
+                    { q: '¿En qué año se creó la World Wide Web (WWW)?', options: ['1975', '1989', '1999', '2004'], answer: 1 },
+                    { q: '¿Cuál es la base numérica del sistema binario?', options: ['Base 2', 'Base 8', 'Base 10', 'Base 16'], answer: 0 },
+                    { q: '¿Qué científica ganó dos premios Nobel en distintas disciplinas (Física y Química)?', options: ['Rosalind Franklin', 'Marie Curie', 'Ada Lovelace', 'Lise Meitner'], answer: 1 },
+                    { q: '¿Qué tipo de célula NO tiene núcleo definido?', options: ['Eucariota', 'Procariota', 'Neurona', 'Eritrocito vegetal'], answer: 1 }
+                ],
+                dificil: [
+                    { q: '¿Cuál es el nombre del primer satélite artificial lanzado al espacio en 1957?', options: ['Explorer 1', 'Sputnik 1', 'Vostok 1', 'Voyager 1'], answer: 1 },
+                    { q: '¿Qué protocolo se utiliza principalmente para cifrar la comunicación web (HTTPS)?', options: ['FTP', 'SSH', 'TLS / SSL', 'SMTP'], answer: 2 },
+                    { q: '¿Cuál es la partícula subatómica con carga eléctrica negativa?', options: ['Protón', 'Neutrón', 'Electrón', 'Positrón'], answer: 2 },
+                    { q: '¿Quién escribió el primer algoritmo pensado para ser procesado por una máquina?', options: ['Alan Turing', 'Ada Lovelace', 'Grace Hopper', 'Charles Babbage'], answer: 1 },
+                    { q: '¿Qué elemento químico tiene el número atómico 79?', options: ['Plata', 'Platino', 'Oro', 'Mercurio'], answer: 2 },
+                    { q: '¿Qué físico formuló el principio de incertidumbre?', options: ['Max Planck', 'Werner Heisenberg', 'Erwin Schrödinger', 'Paul Dirac'], answer: 1 },
+                    { q: '¿Qué protocolo asigna direcciones IP automáticamente en una red?', options: ['DNS', 'DHCP', 'HTTP', 'ARP'], answer: 1 },
+                    { q: '¿Cuál es la galaxia espiral más cercana a la Vía Láctea?', options: ['Triángulo', 'Andrómeda', 'Sombrero', 'Centauro A'], answer: 1 },
+                    { q: '¿Qué estructura celular produce la mayor parte del ATP?', options: ['Ribosoma', 'Lisosoma', 'Mitocondria', 'Aparato de Golgi'], answer: 2 },
+                    { q: '¿En qué capa de la atmósfera se encuentra la capa de ozono?', options: ['Troposfera', 'Estratosfera', 'Mesosfera', 'Termosfera'], answer: 1 },
+                    { q: '¿Qué lenguaje de programación fue creado por Guido van Rossum?', options: ['Java', 'Ruby', 'Python', 'Go'], answer: 2 },
+                    { q: '¿Qué unidad del Sistema Internacional mide la capacitancia eléctrica?', options: ['Henry', 'Faradio', 'Tesla', 'Weber'], answer: 1 },
+                    { q: '¿Cómo se llama el punto donde la gravedad de un agujero negro impide escapar a la luz?', options: ['Singularidad', 'Horizonte de sucesos', 'Límite de Roche', 'Esfera de Dyson'], answer: 1 },
+                    { q: '¿Qué científico descubrió los rayos X en 1895?', options: ['Wilhelm Röntgen', 'Henri Becquerel', 'Max von Laue', 'Ernest Rutherford'], answer: 0 },
+                    { q: '¿Qué número representa la constante de Avogadro aproximadamente?', options: ['6.022 × 10²³', '3.141 × 10⁸', '9.81 × 10¹⁰', '1.602 × 10⁻¹⁹'], answer: 0 },
+                    { q: '¿Qué algoritmo de consenso usa originalmente la red Bitcoin?', options: ['Proof of Stake', 'Proof of Work', 'Proof of Authority', 'Delegated PoS'], answer: 1 },
+                    { q: '¿Qué elemento químico tiene el símbolo "W" en la tabla periódica?', options: ['Vanadio', 'Tungsteno (Wolframio)', 'Bismuto', 'Telurio'], answer: 1 },
+                    { q: '¿Quién creó el kernel de Linux en 1991?', options: ['Richard Stallman', 'Linus Torvalds', 'Dennis Ritchie', 'Ken Thompson'], answer: 1 },
+                    { q: '¿Cómo se denomina la energía almacenada en un cuerpo debido a su posición?', options: ['Cinética', 'Potencial', 'Térmica', 'Radiante'], answer: 1 },
+                    { q: '¿Qué puerto TCP utiliza por defecto el protocolo SSH?', options: ['21', '22', '80', '443'], answer: 1 }
+                ]
+            },
+            deporte: {
+                facil: [
+                    { q: '¿Cada cuántos años se celebran los Juegos Olímpicos de verano?', options: ['Cada 2 años', 'Cada 3 años', 'Cada 4 años', 'Cada 5 años'], answer: 2 },
+                    { q: '¿Cuántos jugadores de un mismo equipo están en la cancha en un partido de fútbol?', options: ['9', '10', '11', '12'], answer: 2 },
+                    { q: '¿En qué deporte se utiliza una raqueta y una pelota amarilla de fieltro?', options: ['Tenis', 'Béisbol', 'Golf', 'Hockey'], answer: 0 },
+                    { q: '¿Cuántos puntos vale una canasta normal dentro del arco en baloncesto?', options: ['1 punto', '2 puntos', '3 puntos', '4 puntos'], answer: 1 },
+                    { q: '¿Qué objeto deben derribar los jugadores en el boliche?', options: ['Bates', 'Pinos o bolos', 'Conos', 'Aros'], answer: 1 },
+                    { q: '¿En qué deporte se realizan los estilos crol, espalda, pecho y mariposa?', options: ['Atletismo', 'Gimnasia', 'Natación', 'Remo'], answer: 2 },
+                    { q: '¿Cuánto dura un partido de fútbol profesional sin tiempo añadido?', options: ['60 minutos', '80 minutos', '90 minutos', '100 minutos'], answer: 2 },
+                    { q: '¿Qué deporte practicaba Michael Jordan profesionalmente?', options: ['Béisbol', 'Baloncesto', 'Fútbol americano', 'Golf'], answer: 1 },
+                    { q: '¿Qué tarjeta muestra un árbitro de fútbol para expulsar a un jugador?', options: ['Verde', 'Azul', 'Amarilla', 'Roja'], answer: 3 },
+                    { q: '¿En qué deporte se compite por el título de peso pesado en un ring?', options: ['Boxeo', 'Judo', 'Esgrima', 'Polo'], answer: 0 },
+                    { q: '¿Cuántos sets se necesitan ganar como mínimo en un partido masculino de Grand Slam?', options: ['1', '2', '3', '4'], answer: 2 },
+                    { q: '¿Qué selección ganó la Copa Mundial de la FIFA 2022 en Catar?', options: ['Francia', 'Brasil', 'Argentina', 'Croacia'], answer: 2 },
+                    { q: '¿En qué deporte se utiliza un bat, una pelota y bases en diamante?', options: ['Críquet', 'Béisbol', 'Hockey', 'Rugby'], answer: 1 },
+                    { q: '¿Cuántos anillos tiene el símbolo de los Juegos Olímpicos?', options: ['4', '5', '6', '7'], answer: 1 },
+                    { q: '¿Qué país inventó el fútbol moderno?', options: ['Brasil', 'Inglaterra', 'España', 'Italia'], answer: 1 },
+                    { q: '¿Qué deportista es conocido como el "Rayo" por su récord en los 100 metros planos?', options: ['Carl Lewis', 'Usain Bolt', 'Tyson Gay', 'Jesse Owens'], answer: 1 },
+                    { q: '¿Cuál es el torneo de ciclismo más famoso que se corre en Francia?', options: ['Giro de Italia', 'Vuelta a España', 'Tour de Francia', 'París-Niza'], answer: 2 },
+                    { q: '¿Con qué parte del cuerpo NO se puede tocar el balón en el fútbol (excepto el portero)?', options: ['Cabeza', 'Pecho', 'Manos y brazos', 'Rodilla'], answer: 2 },
+                    { q: '¿En qué deporte se juega sobre hielo con un disco llamado "puck"?', options: ['Patinaje artístico', 'Curling', 'Hockey sobre hielo', 'Esquí'], answer: 2 },
+                    { q: '¿Cuántos jugadores de cada equipo están en la cancha en un partido de baloncesto?', options: ['4', '5', '6', '7'], answer: 1 }
+                ],
+                medio: [
+                    { q: '¿Qué país ha ganado más Copas Mundiales de la FIFA en la historia?', options: ['Alemania', 'Argentina', 'Italia', 'Brasil'], answer: 3 },
+                    { q: '¿En qué deporte se entrega el trofeo "Larry O\'Brien"?', options: ['NFL', 'NBA', 'MLB', 'NHL'], answer: 1 },
+                    { q: '¿Cuántos kilómetros aproximados tiene una maratón oficial?', options: ['38.5 km', '40.0 km', '42.195 km', '45.2 km'], answer: 2 },
+                    { q: '¿Qué ciudad fue sede de los Juegos Olímpicos de 2016?', options: ['Londres', 'Tokio', 'Río de Janeiro', 'Pekín'], answer: 2 },
+                    { q: '¿Cuántos puntos vale un "touchdown" en fútbol americano sin el punto extra?', options: ['3', '5', '6', '7'], answer: 2 },
+                    { q: '¿Qué tenista es conocido como el "Rey de la Tierra Batida" por sus títulos en Roland Garros?', options: ['Roger Federer', 'Novak Djokovic', 'Rafael Nadal', 'Pete Sampras'], answer: 2 },
+                    { q: '¿En qué país se disputó la Copa Mundial de Fútbol de 2014?', options: ['Sudáfrica', 'Brasil', 'Rusia', 'Alemania'], answer: 1 },
+                    { q: '¿Qué nadador olímpico posee el récord histórico de más medallas de oro?', options: ['Ian Thorpe', 'Mark Spitz', 'Michael Phelps', 'Ryan Lochte'], answer: 2 },
+                    { q: '¿Qué equipo de fútbol es conocido como "Los Red Devils"?', options: ['Liverpool', 'Arsenal', 'Manchester United', 'Chelsea'], answer: 2 },
+                    { q: '¿Cuántos hoyos tiene una ronda estándar de golf?', options: ['9', '12', '18', '24'], answer: 2 },
+                    { q: '¿Qué piloto brasileño ganó tres campeonatos mundiales de Fórmula 1?', options: ['Nelson Piquet', 'Ayrton Senna', 'Rubens Barrichello', 'Emerson Fittipaldi'], answer: 1 },
+                    { q: '¿En qué ciudad se juega el torneo de tenis Wimbledon?', options: ['París', 'Nueva York', 'Londres', 'Melbourne'], answer: 2 },
+                    { q: '¿Cuántos jugadores de un mismo equipo juegan en la cancha de voleibol?', options: ['5', '6', '7', '8'], answer: 1 },
+                    { q: '¿Qué país ha ganado más Copas América de fútbol (empatado con Uruguay en varios periodos)?', options: ['Brasil', 'Chile', 'Argentina', 'Colombia'], answer: 2 },
+                    { q: '¿En qué deporte se utiliza el término "ace" para un saque imparable?', options: ['Béisbol', 'Tenis', 'Fútbol', 'Boxeo'], answer: 1 },
+                    { q: '¿Qué selección ganó el primer Mundial de Fútbol celebrado en 1930?', options: ['Argentina', 'Brasil', 'Uruguay', 'Italia'], answer: 2 },
+                    { q: '¿Cuál es el nombre del estadio del FC Barcelona?', options: ['Santiago Bernabéu', 'Camp Nou', 'Wanda Metropolitano', 'Mestalla'], answer: 1 },
+                    { q: '¿Qué boxeador estadounidense era conocido como "The Greatest"?', options: ['Mike Tyson', 'Muhammad Ali', 'Joe Frazier', 'Floyd Mayweather'], answer: 1 },
+                    { q: '¿En qué país nació el deporte del judo?', options: ['China', 'Corea del Sur', 'Japón', 'Tailandia'], answer: 2 },
+                    { q: '¿Qué franquicia de la NBA ganó seis campeonatos en la década de 1990?', options: ['Lakers', 'Celtics', 'Chicago Bulls', 'Spurs'], answer: 2 }
+                ],
+                dificil: [
+                    { q: '¿Quién es el piloto con más campeonatos mundiales de Fórmula 1 (empatado con Lewis Hamilton)?', options: ['Ayrton Senna', 'Michael Schumacher', 'Alain Prost', 'Sebastian Vettel'], answer: 1 },
+                    { q: '¿En qué año se celebró el primer Mundial de Fútbol en Uruguay?', options: ['1924', '1930', '1934', '1938'], answer: 1 },
+                    { q: '¿Qué tenista masculino ganó por primera vez los 4 torneos de Grand Slam en un mismo año (1938)?', options: ['Don Budge', 'Rod Laver', 'Björn Borg', 'Fred Perry'], answer: 0 },
+                    { q: '¿Quién es el máximo goleador histórico de las Copas Mundiales de la FIFA?', options: ['Ronaldo Nazário', 'Pelé', 'Miroslav Klose', 'Just Fontaine'], answer: 2 },
+                    { q: '¿En qué ciudad se celebraron los primeros Juegos Olímpicos modernos en 1896?', options: ['París', 'Atenas', 'Londres', 'Roma'], answer: 1 },
+                    { q: '¿Qué equipo de fútbol ganó las primeras 5 Copas de Europa consecutivas?', options: ['AC Milan', 'Bayern Múnich', 'Real Madrid', 'Liverpool'], answer: 2 },
+                    { q: '¿Qué atleta estadounidense ganó 4 medallas de oro en los Juegos Olímpicos de Berlín 1936?', options: ['Carl Lewis', 'Jesse Owens', 'Bob Beamon', 'Jim Thorpe'], answer: 1 },
+                    { q: '¿Cuántos puntos vale un "drop goal" en el rugby union?', options: ['1', '2', '3', '5'], answer: 2 },
+                    { q: '¿Qué país ganó la medalla de oro en fútbol masculino en Atenas 2004?', options: ['Brasil', 'Argentina', 'España', 'Italia'], answer: 1 },
+                    { q: '¿Quién fue el primer jugador de la NBA en anotar 100 puntos en un solo partido?', options: ['Michael Jordan', 'Kareem Abdul-Jabbar', 'Wilt Chamberlain', 'Kobe Bryant'], answer: 2 },
+                    { q: '¿Qué escudería de Fórmula 1 ganó el campeonato de constructores en su temporada debut (2009)?', options: ['Red Bull', 'Brawn GP', 'Mercedes', 'Lotus'], answer: 1 },
+                    { q: '¿En qué año se introdujo el uso de tarjetas amarillas y rojas en un Mundial de Fútbol?', options: ['1962', '1966', '1970', '1974'], answer: 2 },
+                    { q: '¿Quién es el entrenador con más títulos de la UEFA Champions League?', options: ['Pep Guardiola', 'Zinedine Zidane', 'Carlo Ancelotti', 'Alex Ferguson'], answer: 2 },
+                    { q: '¿Qué ciudad fue sede de los Juegos Olímpicos de Invierno en 2014?', options: ['Vancouver', 'Sochi', 'Pyeongchang', 'Turín'], answer: 1 },
+                    { q: '¿En qué deporte se entrega la "Copa Davis"?', options: ['Golf', 'Tenis', 'Rugby', 'Críquet'], answer: 1 },
+                    { q: '¿Qué país ganó el primer Mundial Femenino de Fútbol en 1991?', options: ['Noruega', 'Alemania', 'Estados Unidos', 'Suecia'], answer: 2 },
+                    { q: '¿Cuál es el récord mundial masculino de los 100 metros planos establecido por Usain Bolt?', options: ['9.58 s', '9.63 s', '9.69 s', '9.72 s'], answer: 0 },
+                    { q: '¿Qué boxeador mexicano ganó títulos mundiales en cuatro divisiones distintas?', options: ['Julio César Chávez', 'Juan Manuel Márquez', 'Rubén Olivares', 'Marco Antonio Barrera'], answer: 1 },
+                    { q: '¿En qué año se celebró por primera vez el Super Bowl de la NFL?', options: ['1963', '1967', '1970', '1972'], answer: 1 },
+                    { q: '¿Qué club inglés logró el "triplete" (Premier, FA Cup y Champions) en 1999?', options: ['Arsenal', 'Liverpool', 'Manchester United', 'Chelsea'], answer: 2 }
+                ]
+            },
+            cine: {
+                facil: [
+                    { q: '¿Quién dirigió la película "Titanic" (1997)?', options: ['Steven Spielberg', 'James Cameron', 'Christopher Nolan', 'Martin Scorsese'], answer: 1 },
+                    { q: '¿Cómo se llama el mago protagonista de la saga creada por J.K. Rowling?', options: ['Frodo Bolsón', 'Harry Potter', 'Percy Jackson', 'Merlín'], answer: 1 },
+                    { q: '¿En qué serie aparece el personaje Walter White (Heisenberg)?', options: ['Narcos', 'Breaking Bad', 'Better Call Saul', 'Ozark'], answer: 1 },
+                    { q: '¿Qué estudio de animación creó "Toy Story" y "Buscando a Nemo"?', options: ['DreamWorks', 'Pixar', 'Illumination', 'Sony Animation'], answer: 1 },
+                    { q: '¿Cómo se llama el león protagonista de "El Rey León"?', options: ['Mufasa', 'Scar', 'Simba', 'Timón'], answer: 2 },
+                    { q: '¿Quién interpreta a Jack Sparrow en "Piratas del Caribe"?', options: ['Orlando Bloom', 'Johnny Depp', 'Brad Pitt', 'Tom Cruise'], answer: 1 },
+                    { q: '¿Qué serie de TV se desarrolla en los Siete Reinos de Westeros?', options: ['The Witcher', 'Game of Thrones', 'Vikings', 'The Last Kingdom'], answer: 1 },
+                    { q: '¿Cómo se llama la cafetería donde se reúnen los protagonistas de "Friends"?', options: ['MacLaren\'s', 'Central Perk', 'Luke\'s Diner', 'Monk\'s'], answer: 1 },
+                    { q: '¿De qué color es el ogro Shrek?', options: ['Azul', 'Rojo', 'Verde', 'Amarillo'], answer: 2 },
+                    { q: '¿Qué superhéroe es conocido como el "Caballero de la Noche"?', options: ['Superman', 'Spider-Man', 'Batman', 'Flash'], answer: 2 },
+                    { q: '¿En qué película un barco choca contra un iceberg en 1912?', options: ['Poseidón', 'Titanic', 'Náufrago', 'Dunkerque'], answer: 1 },
+                    { q: '¿Cómo se llama el planeta azul donde habitan los Na\'vi en "Avatar"?', options: ['Endor', 'Pandora', 'Krypton', 'Tatooine'], answer: 1 },
+                    { q: '¿Qué actor es famoso por interpretar a "Rocky Balboa"?', options: ['Arnold Schwarzenegger', 'Sylvester Stallone', 'Bruce Willis', 'Jean-Claude Van Damme'], answer: 1 },
+                    { q: '¿Qué famosa serie animada tiene a Homero, Marge, Bart, Lisa y Maggie?', options: ['Family Guy', 'Los Simpson', 'South Park', 'Futurama'], answer: 1 },
+                    { q: '¿En qué película un niño se queda solo en casa en Navidad?', options: ['Mi Pobre Angelito', 'El Grinch', 'Elf', 'Polar Express'], answer: 0 },
+                    { q: '¿Quién es el villano principal de la trilogía original de "Star Wars"?', options: ['Thanos', 'Voldemort', 'Darth Vader', 'Sauron'], answer: 2 },
+                    { q: '¿Qué animal es Remy en la película "Ratatouille"?', options: ['Un ratón', 'Una rata', 'Un hámster', 'Una ardilla'], answer: 1 },
+                    { q: '¿En qué ciudad se desarrolla principalmente la serie "Stranger Things"?', options: ['Hawkins', 'Derry', 'Riverdale', 'Springfield'], answer: 0 },
+                    { q: '¿Cómo se llama el muñeco vaquero de "Toy Story"?', options: ['Buzz Lightyear', 'Woody', 'Jessie', 'Rex'], answer: 1 },
+                    { q: '¿Qué famoso dinosaurio es el símbolo de "Jurassic Park"?', options: ['Triceratops', 'Velociraptor', 'Tiranosaurio Rex', 'Estegosaurio'], answer: 2 }
+                ],
+                medio: [
+                    { q: '¿Cuál fue la primera película de habla no inglesa en ganar el Óscar a Mejor Película?', options: ['Roma', 'Parásitos', 'La vida es bella', 'El tigre y el dragón'], answer: 1 },
+                    { q: '¿Qué actor interpreta a Tony Stark (Iron Man) en el UCM?', options: ['Chris Evans', 'Robert Downey Jr.', 'Mark Ruffalo', 'Chris Hemsworth'], answer: 1 },
+                    { q: '¿En qué año se estrenó la primera película de "Toy Story"?', options: ['1993', '1995', '1998', '2000'], answer: 1 },
+                    { q: '¿Quién dirigió la película "Pulp Fiction" (1994)?', options: ['Martin Scorsese', 'Quentin Tarantino', 'David Fincher', 'Guy Ritchie'], answer: 1 },
+                    { q: '¿Qué actor protagoniza la película "Forrest Gump"?', options: ['Tom Hanks', 'Robin Williams', 'Kevin Costner', 'Harrison Ford'], answer: 0 },
+                    { q: '¿Cómo se llama la organización de atracadores en "La Casa de Papel"?', options: ['Los Bandidos', 'La Resistencia', 'Los Rojos', 'La Banda del Profesor'], answer: 1 },
+                    { q: '¿Quién dirigió la trilogía de "El Señor de los Anillos"?', options: ['George Lucas', 'Ridley Scott', 'Peter Jackson', 'Guillermo del Toro'], answer: 2 },
+                    { q: '¿Qué película de Christopher Nolan trata sobre infiltrarse en los sueños?', options: ['Interstellar', 'Tenet', 'Inception (El Origen)', 'Memento'], answer: 2 },
+                    { q: '¿Qué actor interpretó al Joker en "The Dark Knight" (2008)?', options: ['Joaquin Phoenix', 'Heath Ledger', 'Jared Leto', 'Jack Nicholson'], answer: 1 },
+                    { q: '¿En qué serie aparece el profesor de química convertido en narcotraficante?', options: ['The Wire', 'Breaking Bad', 'The Sopranos', 'Dexter'], answer: 1 },
+                    { q: '¿Cuál es el nombre del robot protagonista de "WALL-E"?', options: ['R2-D2', 'WALL-E', 'EVA', 'Baymax'], answer: 1 },
+                    { q: '¿Quién interpretó a Neo en la saga "The Matrix"?', options: ['Will Smith', 'Keanu Reeves', 'Johnny Depp', 'Brad Pitt'], answer: 1 },
+                    { q: '¿Qué actriz ganó el Óscar por su papel en "Black Swan"?', options: ['Mila Kunis', 'Natalie Portman', 'Scarlett Johansson', 'Anne Hathaway'], answer: 1 },
+                    { q: '¿Cómo se llama la empresa de papel en la serie "The Office" (EE. UU.)?', options: ['Initech', 'Dunder Mifflin', 'Wernham Hogg', 'Vance Refrigeration'], answer: 1 },
+                    { q: '¿Quién dirigió la película mexicana "Roma" (2018)?', options: ['Guillermo del Toro', 'Alfonso Cuarón', 'Alejandro G. Iñárritu', 'Carlos Reygadas'], answer: 1 },
+                    { q: '¿En qué año se estrenó la primera película de "Jurassic Park"?', options: ['1990', '1993', '1996', '1999'], answer: 1 },
+                    { q: '¿Qué actor da voz a Woody en inglés en "Toy Story"?', options: ['Tim Allen', 'Tom Hanks', 'Billy Crystal', 'John Goodman'], answer: 1 },
+                    { q: '¿Cuál es el nombre de la nave capitaneada por Han Solo?', options: ['Enterprise', 'Halcón Milenario', 'Nostromo', 'Serenity'], answer: 1 },
+                    { q: '¿Qué serie de animación japonesa sigue a Monkey D. Luffy?', options: ['Naruto', 'Bleach', 'One Piece', 'Dragon Ball'], answer: 2 },
+                    { q: '¿Qué película ganó el Óscar a Mejor Película en 2024?', options: ['Barbie', 'Oppenheimer', 'Pobres Criaturas', 'Los asesinos de la luna'], answer: 1 }
+                ],
+                dificil: [
+                    { q: '¿Qué película de Alfred Hitchcock es famosa por la escena de la ducha?', options: ['Vértigo', 'Psicosis', 'Los pájaros', 'La ventana indiscreta'], answer: 1 },
+                    { q: '¿Cuál es el planeta desértico natal de Luke Skywalker en Star Wars?', options: ['Naboo', 'Hoth', 'Tatooine', 'Dagobah'], answer: 2 },
+                    { q: '¿Quién compuso la banda sonora de "El Señor de los Anillos"?', options: ['Hans Zimmer', 'John Williams', 'Howard Shore', 'Ennio Morricone'], answer: 2 },
+                    { q: '¿Cuál fue la primera película animada en ser nominada al Óscar a Mejor Película?', options: ['El Rey León', 'La Bella y la Bestia', 'Toy Story', 'Up'], answer: 1 },
+                    { q: '¿Quién dirigió la película "Citizen Kane" (El Ciudadano Kane, 1941)?', options: ['John Ford', 'Orson Welles', 'Frank Capra', 'Billy Wilder'], answer: 1 },
+                    { q: '¿En qué año se estrenó "El Padrino" de Francis Ford Coppola?', options: ['1969', '1972', '1975', '1978'], answer: 1 },
+                    { q: '¿Qué director japonés creó películas como "Los siete samuráis" y "Rashomon"?', options: ['Hayao Miyazaki', 'Akira Kurosawa', 'Yasujirō Ozu', 'Kenji Mizoguchi'], answer: 1 },
+                    { q: '¿Cómo se llama el motel donde transcurre la película "Psicosis"?', options: ['Bates Motel', 'Overlook Motel', 'Tipton Motel', 'Cecil Motel'], answer: 0 },
+                    { q: '¿Quién interpretó a Hannibal Lecter en "El silencio de los inocentes"?', options: ['Jack Nicholson', 'Anthony Hopkins', 'Brian Cox', 'Mads Mikkelsen'], answer: 1 },
+                    { q: '¿Qué película de Stanley Kubrick incluye a la computadora HAL 9000?', options: ['La naranja mecánica', '2001: Odisea del espacio', 'El resplandor', 'Barry Lyndon'], answer: 1 },
+                    { q: '¿Qué actriz tiene el récord histórico de más nominaciones al Óscar?', options: ['Katharine Hepburn', 'Meryl Streep', 'Bette Davis', 'Cate Blanchett'], answer: 1 },
+                    { q: '¿En qué país nació el director Guillermo del Toro?', options: ['España', 'México', 'Argentina', 'Colombia'], answer: 1 },
+                    { q: '¿Cuál es el nombre real del protagonista de "Mad Men"?', options: ['Dick Whitman', 'Don Draper', 'Roger Sterling', 'Pete Campbell'], answer: 0 },
+                    { q: '¿Qué película fue la primera en recaudar más de 1,000 millones de dólares en taquilla?', options: ['Jurassic Park', 'Titanic', 'Avatar', 'Star Wars'], answer: 1 },
+                    { q: '¿Quién dirigió "Blade Runner" (1982)?', options: ['James Cameron', 'Ridley Scott', 'Steven Spielberg', 'George Miller'], answer: 1 },
+                    { q: '¿En qué serie dramática el personaje principal se llama Tony Soprano?', options: ['Boardwalk Empire', 'Los Soprano', 'Mad Men', 'The Wire'], answer: 1 },
+                    { q: '¿Qué película de Bong Joon-ho trata sobre un tren que nunca se detiene?', options: ['Memories of Murder', 'Snowpiercer', 'The Host', 'Okja'], answer: 1 },
+                    { q: '¿Qué compositor italiano creó la música de "El bueno, el malo y el feo"?', options: ['Nino Rota', 'Ennio Morricone', 'Ludovico Einaudi', 'Hans Zimmer'], answer: 1 },
+                    { q: '¿Cuál es la duración aproximada de la película "Oppenheimer"?', options: ['2 horas', '2 horas y media', '3 horas', '4 horas'], answer: 2 },
+                    { q: '¿Qué película ganó el Óscar a Mejor Película en la primera ceremonia (1929)?', options: ['Alas (Wings)', 'Amanecer', 'El cantante de jazz', 'Metrópolis'], answer: 0 }
+                ]
+            },
+            historia: {
+                facil: [
+                    { q: '¿En qué año llegó Cristóbal Colón a América?', options: ['1453', '1492', '1519', '1521'], answer: 1 },
+                    { q: '¿Qué civilización antigua construyó las pirámides de Guiza?', options: ['Griega', 'Romana', 'Egipcia', 'Maya'], answer: 2 },
+                    { q: '¿En qué año terminó la Segunda Guerra Mundial?', options: ['1941', '1943', '1945', '1948'], answer: 2 },
+                    { q: '¿Qué imperio construyó el Coliseo de Roma?', options: ['Griego', 'Romano', 'Persa', 'Otomano'], answer: 1 },
+                    { q: '¿En qué siglo ocurrió la Revolución Francesa?', options: ['Siglo XVI', 'Siglo XVII', 'Siglo XVIII', 'Siglo XIX'], answer: 2 },
+                    { q: '¿Qué civilización habitaba el valle de México antes de la llegada de los españoles?', options: ['Inca', 'Azteca (Mexica)', 'Egipcia', 'Fenicia'], answer: 1 },
+                    { q: '¿Quién fue el primer hombre en pisar la Luna en 1969?', options: ['Buzz Aldrin', 'Yuri Gagarin', 'Neil Armstrong', 'Michael Collins'], answer: 2 },
+                    { q: '¿Qué líder histórico de la India promovió la independencia mediante la no violencia?', options: ['Nelson Mandela', 'Mahatma Gandhi', 'Jawaharlal Nehru', 'Martin Luther King'], answer: 1 },
+                    { q: '¿En qué año comenzó la Primera Guerra Mundial?', options: ['1910', '1914', '1918', '1922'], answer: 1 },
+                    { q: '¿Qué famoso muro dividía a Berlín hasta 1989?', options: ['Muro de Adriano', 'Muro de Berlín', 'Gran Muralla', 'Muro de los Lamentos'], answer: 1 },
+                    { q: '¿Quién dio el "Grito de Dolores" en México en 1810?', options: ['Benito Juárez', 'Miguel Hidalgo', 'José María Morelos', 'Emiliano Zapata'], answer: 1 },
+                    { q: '¿Qué barco famoso se hundió en su viaje inaugural en 1912?', options: ['Lusitania', 'Titanic', 'Britannic', 'Queen Mary'], answer: 1 },
+                    { q: '¿Cuál era el nombre del líder de la Alemania nazi?', options: ['Benito Mussolini', 'Adolf Hitler', 'Iósif Stalin', 'Francisco Franco'], answer: 1 },
+                    { q: '¿En qué país nació la democracia en la Antigüedad?', options: ['Roma', 'Grecia', 'Egipto', 'Babilonia'], answer: 1 },
+                    { q: '¿Quién fue la famosa reina de Egipto vinculada con Julio César y Marco Antonio?', options: ['Nefertiti', 'Cleopatra', 'Hatshepsut', 'Isis'], answer: 1 },
+                    { q: '¿Qué continente fue llamado el "Nuevo Mundo" tras 1492?', options: ['África', 'América', 'Oceanía', 'Asia'], answer: 1 },
+                    { q: '¿Qué invento de Johannes Gutenberg revolucionó la difusión de libros en el siglo XV?', options: ['La brújula', 'La imprenta', 'El telégrafo', 'La pólvora'], answer: 1 },
+                    { q: '¿En qué ciudad se lanzaron las dos bombas atómicas en 1945 junto con Nagasaki?', options: ['Tokio', 'Hiroshima', 'Kioto', 'Osaka'], answer: 1 },
+                    { q: '¿Qué libertador encabezó la independencia de varios países sudamericanos como Venezuela y Colombia?', options: ['Simón Bolívar', 'José de San Martín', 'Bernardo O\'Higgins', 'Antonio José de Sucre'], answer: 0 },
+                    { q: '¿Qué gran pandemia azotó a Europa durante el siglo XIV?', options: ['Gripe española', 'Peste negra', 'Cólera', 'Viruela'], answer: 1 }
+                ],
+                medio: [
+                    { q: '¿En qué año cayó el Muro de Berlín?', options: ['1985', '1987', '1989', '1991'], answer: 2 },
+                    { q: '¿Qué imperio construyó la ciudadela de Machu Picchu?', options: ['Azteca', 'Maya', 'Inca', 'Olmeca'], answer: 2 },
+                    { q: '¿Quién fue el primer presidente de los Estados Unidos?', options: ['Thomas Jefferson', 'George Washington', 'Abraham Lincoln', 'John Adams'], answer: 1 },
+                    { q: '¿En qué año se disolvió oficialmente la Unión Soviética?', options: ['1989', '1990', '1991', '1993'], answer: 2 },
+                    { q: '¿Qué civilización antigua inventó la escritura cuneiforme?', options: ['Egipcia', 'Sumeria', 'Griega', 'China'], answer: 1 },
+                    { q: '¿Quién fue el primer emperador romano?', options: ['Julio César', 'Augusto', 'Nerón', 'Trajano'], answer: 1 },
+                    { q: '¿En qué año se firmó la Declaración de Independencia de Estados Unidos?', options: ['1770', '1776', '1783', '1789'], answer: 1 },
+                    { q: '¿Qué líder sudafricano fue presidente tras pasar 27 años en prisión?', options: ['Desmond Tutu', 'Nelson Mandela', 'F. W. de Klerk', 'Jacob Zuma'], answer: 1 },
+                    { q: '¿Qué conquistador español lideró la caída de Tenochtitlán en 1521?', options: ['Francisco Pizarro', 'Hernán Cortés', 'Diego de Almagro', 'Pedro de Alvarado'], answer: 1 },
+                    { q: '¿En qué año ocurrió la Revolución Rusa que llevó a los bolcheviques al poder?', options: ['1905', '1914', '1917', '1922'], answer: 2 },
+                    { q: '¿Qué famoso general francés fue derrotado en la batalla de Waterloo?', options: ['Luis XIV', 'Napoleón Bonaparte', 'Charles de Gaulle', 'Lafayette'], answer: 1 },
+                    { q: '¿En qué ciudad se firmó el tratado que puso fin a la Segunda Guerra Mundial en Europa?', options: ['Berlín', 'Yalta', 'Potsdam', 'Reims'], answer: 0 },
+                    { q: '¿Qué emperador mongol fundó uno de los imperios terrestres más grandes de la historia?', options: ['Kublai Kan', 'Gengis Kan', 'Tamerlán', 'Atila'], answer: 1 },
+                    { q: '¿Quién pintó el techo de la Capilla Sixtina por encargo del papa Julio II?', options: ['Rafael', 'Miguel Ángel', 'Leonardo da Vinci', 'Donatello'], answer: 1 },
+                    { q: '¿En qué año se inauguró el Canal de Panamá?', options: ['1904', '1914', '1924', '1934'], answer: 1 },
+                    { q: '¿Qué líder de los derechos civiles pronunció el discurso "I Have a Dream"?', options: ['Malcolm X', 'Martin Luther King Jr.', 'Rosa Parks', 'Frederick Douglass'], answer: 1 },
+                    { q: '¿Qué ciudad antigua quedó enterrada por la erupción del volcán Vesubio en el 79 d. C.?', options: ['Cartago', 'Pompeya', 'Alejandría', 'Esparta'], answer: 1 },
+                    { q: '¿Qué guerra enfrentó a los estados del Norte y del Sur en Estados Unidos?', options: ['Guerra de Independencia', 'Guerra de Secesión (Civil)', 'Guerra de los Siete Años', 'Guerra de 1812'], answer: 1 },
+                    { q: '¿Qué filósofo griego fue maestro de Alejandro Magno?', options: ['Sócrates', 'Platón', 'Aristóteles', 'Pitágoras'], answer: 2 },
+                    { q: '¿En qué año se realizó el primer viaje de circunnavegación del planeta (Magallanes-Elcano)?', options: ['1492-1494', '1519-1522', '1540-1543', '1580-1583'], answer: 1 }
+                ],
+                dificil: [
+                    { q: '¿En qué año se firmó la Carta Magna en Inglaterra?', options: ['1066', '1215', '1348', '1415'], answer: 1 },
+                    { q: '¿Cuál fue el nombre del líder cartaginés que cruzó los Alpes con elefantes?', options: ['Escipión', 'Aníbal Barca', 'Pirro', 'Ciro el Grande'], answer: 1 },
+                    { q: '¿Qué tratado puso fin a la Primera Guerra Mundial en 1919?', options: ['Tratado de Tordesillas', 'Tratado de Versalles', 'Paz de Westfalia', 'Tratado de Utrecht'], answer: 1 },
+                    { q: '¿En qué año cayó Constantinopla en manos del Imperio otomano?', options: ['1204', '1389', '1453', '1492'], answer: 2 },
+                    { q: '¿Qué dinastía gobernó China cuando se construyó la Ciudad Prohibida?', options: ['Han', 'Tang', 'Ming', 'Song'], answer: 2 },
+                    { q: '¿Qué batalla naval de 1571 frenó la expansión otomana en el Mediterráneo?', options: ['Trafalgar', 'Lepanto', 'Salamina', 'Actium'], answer: 1 },
+                    { q: '¿Quién fue el primer cosmonauta en viajar al espacio exterior en 1961?', options: ['Alan Shepard', 'Yuri Gagarin', 'Valentina Tereshkova', 'Alexéi Leónov'], answer: 1 },
+                    { q: '¿Qué edicto de 1598 otorgó libertad religiosa a los hugonotes en Francia?', options: ['Edicto de Milán', 'Edicto de Nantes', 'Edicto de Worms', 'Edicto de Tesalónica'], answer: 1 },
+                    { q: '¿En qué año se firmó el Tratado de Tordesillas entre España y Portugal?', options: ['1492', '1494', '1500', '1519'], answer: 1 },
+                    { q: '¿Cuál fue la capital del Imperio bizantino?', options: ['Atenas', 'Alejandría', 'Constantinopla', 'Antioquía'], answer: 2 },
+                    { q: '¿Qué guerra se extendió entre 1618 y 1648 principalmente en Europa Central?', options: ['Guerra de los Cien Años', 'Guerra de los Treinta Años', 'Guerra de Sucesión', 'Guerra de los Siete Años'], answer: 1 },
+                    { q: '¿Quién fundó la ciudad de Bagdad en el siglo VIII?', options: ['Harún al-Rashid', 'Al-Mansur', 'Saladino', 'Suleimán'], answer: 1 },
+                    { q: '¿Qué faraón egipcio impulsó el culto monoteísta al dios Atón?', options: ['Ramsés II', 'Tutankamón', 'Akenatón', 'Tutmosis III'], answer: 2 },
+                    { q: '¿En qué batalla derrotó Julio César a Vercingétorix en el 52 a. C.?', options: ['Farsalia', 'Alesia', 'Cannas', 'Zama'], answer: 1 },
+                    { q: '¿Qué paz puso fin a la Guerra de los Treinta Años en 1648?', options: ['Paz de Augsburgo', 'Paz de Westfalia', 'Tratado de Viena', 'Tratado de París'], answer: 1 },
+                    { q: '¿Qué líder histórico unificó Japón al inicio del periodo Edo en 1603?', options: ['Oda Nobunaga', 'Toyotomi Hideyoshi', 'Tokugawa Ieyasu', 'Minamoto Yoritomo'], answer: 2 },
+                    { q: '¿Qué rey inglés tuvo seis esposas y fundó la Iglesia de Inglaterra?', options: ['Eduardo VI', 'Enrique VIII', 'Ricardo III', 'Carlos I'], answer: 1 },
+                    { q: '¿En qué año se fundó oficialmente la Organización de las Naciones Unidas (ONU)?', options: ['1942', '1945', '1948', '1950'], answer: 1 },
+                    { q: '¿Qué imperio africano fue gobernado por el riquísimo emperador Mansa Musa?', options: ['Songhai', 'Malí', 'Ghana', 'Axum'], answer: 1 },
+                    { q: '¿Cuál fue el nombre en clave del desembarco aliado en Normandía en 1944?', options: ['Operación Barbarroja', 'Operación Overlord', 'Operación Market Garden', 'Operación Torch'], answer: 1 }
+                ]
+            },
+            cultura: {
+                facil: [
+                    { q: '¿Quién pintó la famosa obra "La Mona Lisa"?', options: ['Pablo Picasso', 'Leonardo da Vinci', 'Vincent van Gogh', 'Miguel Ángel'], answer: 1 },
+                    { q: '¿Quién escribió la novela "Don Quijote de la Mancha"?', options: ['Gabriel García Márquez', 'Miguel de Cervantes', 'Lope de Vega', 'Jorge Luis Borges'], answer: 1 },
+                    { q: '¿Cuál es el color que se obtiene al mezclar azul y amarillo?', options: ['Naranja', 'Morado', 'Verde', 'Rosa'], answer: 2 },
+                    { q: '¿Quién pintó "La noche estrellada"?', options: ['Claude Monet', 'Vincent van Gogh', 'Salvador Dalí', 'Rembrandt'], answer: 1 },
+                    { q: '¿En qué ciudad se encuentra el famoso Museo del Louvre?', options: ['Madrid', 'Roma', 'Londres', 'París'], answer: 3 },
+                    { q: '¿Quién escribió la tragedia "Romeo y Julieta"?', options: ['William Shakespeare', 'Dante Alighieri', 'Molière', 'Goethe'], answer: 0 },
+                    { q: '¿Cuántos colores primarios tradicionales hay en la pintura (pigmento)?', options: ['2', '3', '4', '5'], answer: 1 },
+                    { q: '¿Qué famosa pintora mexicana es conocida por sus autorretratos?', options: ['Remedios Varo', 'Frida Kahlo', 'Leonora Carrington', 'María Izquierdo'], answer: 1 },
+                    { q: '¿Qué tipo de arte consiste en modelar o tallar piedra, madera o metal?', options: ['Pintura', 'Escultura', 'Arquitectura', 'Grabado'], answer: 1 },
+                    { q: '¿Qué monumento de la India fue construido en mármol blanco como mausoleo?', options: ['Angkor Wat', 'Taj Mahal', 'Templo Dorado', 'Fuerte Rojo'], answer: 1 },
+                    { q: '¿Qué escritor francés creó "El Principito"?', options: ['Victor Hugo', 'Antoine de Saint-Exupéry', 'Julio Verne', 'Alejandro Dumas'], answer: 1 },
+                    { q: '¿En qué ciudad española se encuentra la Sagrada Familia?', options: ['Madrid', 'Sevilla', 'Barcelona', 'Bilbao'], answer: 2 },
+                    { q: '¿Qué instrumento se utiliza habitualmente para pintar sobre un lienzo?', options: ['Cincel', 'Pincel', 'Buril', 'Compás'], answer: 1 },
+                    { q: '¿Quién escribió "Cien años de soledad"?', options: ['Mario Vargas Llosa', 'Julio Cortázar', 'Gabriel García Márquez', 'Octavio Paz'], answer: 2 },
+                    { q: '¿Qué obra escultórica famosa de Rodin muestra a un hombre reflexionando?', options: ['El David', 'El Pensador', 'La Piedad', 'El Discóbolo'], answer: 1 },
+                    { q: '¿Cuál es el museo de arte más famoso de Madrid?', options: ['Museo Reina Sofía', 'Museo del Prado', 'Museo Thyssen', 'Guggenheim'], answer: 1 },
+                    { q: '¿Quién pintó el famoso mural "Guernica"?', options: ['Joan Miró', 'Salvador Dalí', 'Pablo Picasso', 'Francisco de Goya'], answer: 2 },
+                    { q: '¿Qué disciplina artística se conoce como el "séptimo arte"?', options: ['Danza', 'Música', 'Cine', 'Teatro'], answer: 2 },
+                    { q: '¿Qué técnica japonesa consiste en doblar papel para crear figuras?', options: ['Ikebana', 'Origami', 'Sumi-e', 'Bonsái'], answer: 1 },
+                    { q: '¿En qué país nació el famoso pintor Vincent van Gogh?', options: ['Francia', 'Países Bajos', 'Bélgica', 'Alemania'], answer: 1 }
+                ],
+                medio: [
+                    { q: '¿En qué movimiento artístico se enmarca principalmente Salvador Dalí?', options: ['Cubismo', 'Impresionismo', 'Surrealismo', 'Futurismo'], answer: 2 },
+                    { q: '¿Qué escultor italiano creó la estatua de "El David" de mármol en Florencia?', options: ['Donatello', 'Bernini', 'Miguel Ángel', 'Canova'], answer: 2 },
+                    { q: '¿Quién escribió "La Odisea"?', options: ['Sófocles', 'Homero', 'Virgilio', 'Eurípides'], answer: 1 },
+                    { q: '¿Qué pintor noruego creó la célebre obra "El grito"?', options: ['Edvard Munch', 'Gustav Klimt', 'Marc Chagall', 'Paul Klee'], answer: 0 },
+                    { q: '¿Quién diseñó la basílica de la Sagrada Familia en Barcelona?', options: ['Santiago Calatrava', 'Antoni Gaudí', 'Le Corbusier', 'Rafael Moneo'], answer: 1 },
+                    { q: '¿Qué movimiento artístico lideraron Claude Monet y Pierre-Auguste Renoir?', options: ['Barroco', 'Impresionismo', 'Expresionismo', 'Cubismo'], answer: 1 },
+                    { q: '¿Quién pintó "La última cena" en un convento de Milán?', options: ['Rafael', 'Botticelli', 'Leonardo da Vinci', 'Caravaggio'], answer: 2 },
+                    { q: '¿Qué escritor italiano es autor de "La Divina Comedia"?', options: ['Petrarca', 'Dante Alighieri', 'Boccaccio', 'Maquiavelo'], answer: 1 },
+                    { q: '¿Qué pintor español creó "Las Meninas"?', options: ['El Greco', 'Diego Velázquez', 'Bartolomé Murillo', 'Francisco de Zurbarán'], answer: 1 },
+                    { q: '¿Qué muralista mexicano pintó "El hombre en el cruce de caminos"?', options: ['David Alfaro Siqueiros', 'Diego Rivera', 'José Clemente Orozco', 'Rufino Tamayo'], answer: 1 },
+                    { q: '¿Quién escribió la novela gótica "Frankenstein"?', options: ['Bram Stoker', 'Mary Shelley', 'Edgar Allan Poe', 'Emily Brontë'], answer: 1 },
+                    { q: '¿En qué ciudad se encuentra la galería Uffizi?', options: ['Venecia', 'Milán', 'Florencia', 'Turín'], answer: 2 },
+                    { q: '¿Qué artista pop creó las famosas latas de sopa Campbell?', options: ['Roy Lichtenstein', 'Andy Warhol', 'Keith Haring', 'Jasper Johns'], answer: 1 },
+                    { q: '¿Quién pintó "El nacimiento de Venus"?', options: ['Tiziano', 'Sandro Botticelli', 'Donatello', 'Tintoretto'], answer: 1 },
+                    { q: '¿Qué novelista ruso escribió "Crimen y castigo"?', options: ['León Tolstói', 'Fiódor Dostoyevski', 'Antón Chéjov', 'Nikolái Gógol'], answer: 1 },
+                    { q: '¿Qué estilo arquitectónico se caracteriza por arcos apuntados y vitrales?', options: ['Románico', 'Gótico', 'Neoclásico', 'Art Déco'], answer: 1 },
+                    { q: '¿Qué pintor austriaco creó "El beso" en su etapa dorada?', options: ['Egon Schiele', 'Gustav Klimt', 'Oskar Kokoschka', 'Wassily Kandinsky'], answer: 1 },
+                    { q: '¿En qué país se ubica el Museo Guggenheim diseñado por Frank Gehry en 1997?', options: ['Estados Unidos', 'España (Bilbao)', 'Alemania', 'Canadá'], answer: 1 },
+                    { q: '¿Quién escribió la novela "1984"?', options: ['Aldous Huxley', 'George Orwell', 'Ray Bradbury', 'H. G. Wells'], answer: 1 },
+                    { q: '¿Qué famoso pintor creó la obra "La persistencia de la memoria" (relojes blandos)?', options: ['René Magritte', 'Salvador Dalí', 'Joan Miró', 'Max Ernst'], answer: 1 }
+                ],
+                dificil: [
+                    { q: '¿Cuál es el nombre de la técnica pictórica que consiste en pintar sobre yeso fresco?', options: ['Óleo', 'Fresco', 'Acuarela', 'Grabado'], answer: 1 },
+                    { q: '¿Qué pintor flamenco realizó el tríptico "El jardín de las delicias"?', options: ['Jan van Eyck', 'El Bosco', 'Pieter Brueghel', 'Peter Paul Rubens'], answer: 1 },
+                    { q: '¿Quién escribió la novela "Ulises" (1922)?', options: ['Virginia Woolf', 'James Joyce', 'T. S. Eliot', 'Franz Kafka'], answer: 1 },
+                    { q: '¿Qué escultor griego clásico esculpió originalmente "El Discóbolo"?', options: ['Fidias', 'Mirón', 'Policleto', 'Praxíteles'], answer: 1 },
+                    { q: '¿Qué arquitecto alemán fundó la escuela de diseño Bauhaus en 1919?', options: ['Mies van der Rohe', 'Walter Gropius', 'Le Corbusier', 'Alvar Aalto'], answer: 1 },
+                    { q: '¿Qué técnica barroca contrasta intensamente luces y sombras?', options: ['Sfumato', 'Claroscuro (Tenebrismo)', 'Puntillismo', 'Impasto'], answer: 1 },
+                    { q: '¿Quién pintó "La ronda de noche" (1642)?', options: ['Johannes Vermeer', 'Rembrandt', 'Frans Hals', 'Rubens'], answer: 1 },
+                    { q: '¿Qué novelista mexicano escribió "Pedro Páramo"?', options: ['Carlos Fuentes', 'Juan Rulfo', 'Octavio Paz', 'José Emilio Pacheco'], answer: 1 },
+                    { q: '¿Quién fue el pintor precursor del arte abstracto autor de "Composición VIII"?', options: ['Piet Mondrian', 'Wassily Kandinsky', 'Kazimir Malévich', 'Mark Rothko'], answer: 1 },
+                    { q: '¿Qué pintor japonés creó la xilografía "La gran ola de Kanagawa"?', options: ['Hiroshige', 'Katsushika Hokusai', 'Utamaro', 'Kuniyoshi'], answer: 1 },
+                    { q: '¿En qué museo se exhibe actualmente "El grito" (la versión de 1893)?', options: ['Museo Nacional de Noruega', 'Museo d\'Orsay', 'Tate Modern', 'MoMA'], answer: 0 },
+                    { q: '¿Qué autor portugués ganó el Premio Nobel de Literatura en 1998?', options: ['Fernando Pessoa', 'José Saramago', 'Lobo Antunes', 'Eça de Queirós'], answer: 1 },
+                    { q: '¿Qué pintor francés es el máximo exponente del puntillismo con "Tarde de domingo en la isla de la Grande Jatte"?', options: ['Paul Signac', 'Georges Seurat', 'Camille Pissarro', 'Paul Cézanne'], answer: 1 },
+                    { q: '¿Quién escribió la obra teatral "La vida es sueño"?', options: ['Lope de Vega', 'Tirso de Molina', 'Pedro Calderón de la Barca', 'Quevedo'], answer: 2 },
+                    { q: '¿Qué arquitecto brasileño diseñó los principales edificios de Brasilia?', options: ['Lúcio Costa', 'Oscar Niemeyer', 'Roberto Burle Marx', 'Paulo Mendes'], answer: 1 },
+                    { q: '¿Qué artista neerlandés creó el cuadro "La joven de la perla"?', options: ['Rembrandt', 'Johannes Vermeer', 'Jan Steen', 'Albert Cuyp'], answer: 1 },
+                    { q: '¿En qué ciudad se encuentra la Alhambra?', options: ['Córdoba', 'Sevilla', 'Granada', 'Toledo'], answer: 2 },
+                    { q: '¿Qué escritor checo escribió "La metamorfosis"?', options: ['Milan Kundera', 'Franz Kafka', 'Rainer Maria Rilke', 'Robert Musil'], answer: 1 },
+                    { q: '¿Qué corriente pictórica de inicios del siglo XX fue denominada "las fieras" por su color vibrante?', options: ['Dadaísmo', 'Fauvismo', 'Futurismo', 'Constructivismo'], answer: 1 },
+                    { q: '¿Qué pintor renacentista veneciano es autor de "La tempestad"?', options: ['Bellini', 'Giorgione', 'Tiziano', 'Veronese'], answer: 1 }
+                ]
+            },
+            musica: {
+                facil: [
+                    { q: '¿Cuántas cuerdas tiene una guitarra acústica estándar?', options: ['4', '5', '6', '7'], answer: 2 },
+                    { q: '¿Quién es conocido como el "Rey del Pop"?', options: ['Elvis Presley', 'Michael Jackson', 'Prince', 'Freddie Mercury'], answer: 1 },
+                    { q: '¿De qué país era originaria la banda The Beatles?', options: ['Estados Unidos', 'Irlanda', 'Reino Unido', 'Australia'], answer: 2 },
+                    { q: '¿Cuántas notas musicales componen la escala diatónica básica (do, re, mi...)?', options: ['5', '6', '7', '8'], answer: 2 },
+                    { q: '¿Qué cantante es conocido como el "Rey del Rock and Roll"?', options: ['Chuck Berry', 'Elvis Presley', 'Buddy Holly', 'Little Richard'], answer: 1 },
+                    { q: '¿Qué instrumento tiene teclas blancas y negras?', options: ['Violín', 'Flauta', 'Piano', 'Trompeta'], answer: 2 },
+                    { q: '¿De qué país es originaria la cantante Shakira?', options: ['México', 'España', 'Colombia', 'Argentina'], answer: 2 },
+                    { q: '¿Qué género musical se originó en Jamaica y popularizó Bob Marley?', options: ['Jazz', 'Reggae', 'Salsa', 'Blues'], answer: 1 },
+                    { q: '¿Qué instrumento toca tradicionalmente un baterista?', options: ['Guitarra', 'Percusión / Batería', 'Bajo', 'Saxofón'], answer: 1 },
+                    { q: '¿Quién canta el éxito global "Despacito" junto a Daddy Yankee?', options: ['Maluma', 'Luis Fonsi', 'J Balvin', 'Nicky Jam'], answer: 1 },
+                    { q: '¿Qué banda interpretó "Bohemian Rhapsody"?', options: ['Pink Floyd', 'Queen', 'The Rolling Stones', 'Led Zeppelin'], answer: 1 },
+                    { q: '¿Qué instrumento de cuerda se toca con un arco y se apoya en el hombro?', options: ['Violonchelo', 'Violín', 'Arpa', 'Ukelele'], answer: 1 },
+                    { q: '¿Cuántas cuerdas tiene normalmente un bajo eléctrico estándar?', options: ['3', '4', '6', '8'], answer: 1 },
+                    { q: '¿De qué país proviene el género musical del tango?', options: ['Brasil', 'Argentina / Uruguay', 'Chile', 'Perú'], answer: 1 },
+                    { q: '¿Cómo se llama el cantante puertorriqueño conocido como "Bad Bunny"?', options: ['Benito Martínez', 'Ramón Ayala', 'Juan Luis Londoño', 'José Osorio'], answer: 0 },
+                    { q: '¿Qué famosa cantante pop lanzó el álbum "1989" y "Midnights"?', options: ['Katy Perry', 'Taylor Swift', 'Ariana Grande', 'Dua Lipa'], answer: 1 },
+                    { q: '¿Cómo se llama el conjunto de 5 líneas donde se escribe la música?', options: ['Compás', 'Pentagrama', 'Clave', 'Partitura'], answer: 1 },
+                    { q: '¿Qué instrumento musical es característico del jazz y suele ser de latón curvo?', options: ['Clarinete', 'Saxofón', 'Oboe', 'Fagot'], answer: 1 },
+                    { q: '¿Qué banda de rock mexicana interpretó "Oye mi amor" y "Rayando el sol"?', options: ['Caifanes', 'Maná', 'Café Tacvba', 'Soda Stereo'], answer: 1 },
+                    { q: '¿Qué cantante es apodada la "Reina del Pop"?', options: ['Whitney Houston', 'Madonna', 'Cher', 'Beyoncé'], answer: 1 }
+                ],
+                medio: [
+                    { q: '¿Quién fue el vocalista principal de la banda británica Queen?', options: ['Brian May', 'Freddie Mercury', 'Robert Plant', 'Mick Jagger'], answer: 1 },
+                    { q: '¿Qué compositor clásico escribió la famosa "Novena Sinfonía"?', options: ['Mozart', 'Bach', 'Ludwig van Beethoven', 'Vivaldi'], answer: 2 },
+                    { q: '¿Qué hace tradicionalmente un luthier?', options: ['Dirige orquestas', 'Construye o repara instrumentos de cuerda', 'Compone óperas', 'Afina pianos eléctricos'], answer: 1 },
+                    { q: '¿Qué banda británica lanzó el álbum "The Dark Side of the Moon" en 1973?', options: ['The Who', 'Pink Floyd', 'Genesis', 'Yes'], answer: 1 },
+                    { q: '¿Qué cantante argentino lideró la mítica banda Soda Stereo?', options: ['Charly García', 'Gustavo Cerati', 'Fito Páez', 'Andrés Calamaro'], answer: 1 },
+                    { q: '¿Quién compuso "Las cuatro estaciones"?', options: ['Johann Sebastian Bach', 'Antonio Vivaldi', 'Wolfgang Mozart', 'George Handel'], answer: 1 },
+                    { q: '¿Qué festival musical legendario tuvo lugar en 1969 en el estado de Nueva York?', options: ['Coachella', 'Woodstock', 'Lollapalooza', 'Glastonbury'], answer: 1 },
+                    { q: '¿En qué ciudad se encuentra la famosa sala de ópera "La Scala"?', options: ['Roma', 'Venecia', 'Milán', 'Viena'], answer: 2 },
+                    { q: '¿Quién fue el vocalista principal de la banda Nirvana?', options: ['Eddie Vedder', 'Kurt Cobain', 'Chris Cornell', 'Layne Staley'], answer: 1 },
+                    { q: '¿Qué género musical nació en Nueva Orleans a finales del siglo XIX?', options: ['Country', 'Jazz', 'Rock', 'Disco'], answer: 1 },
+                    { q: '¿Cuántos músicos forman un cuarteto de cuerdas clásico?', options: ['3', '4', '5', '6'], answer: 1 },
+                    { q: '¿Qué guitarrista es famoso por incendiar su guitarra en el festival de Monterey?', options: ['Eric Clapton', 'Jimi Hendrix', 'Jimmy Page', 'Carlos Santana'], answer: 1 },
+                    { q: '¿Qué banda sueca ganó Eurovisión en 1974 con la canción "Waterloo"?', options: ['Roxette', 'ABBA', 'Ace of Base', 'Europe'], answer: 1 },
+                    { q: '¿Cuál es el nombre real del cantante Elton John?', options: ['Reginald Dwight', 'David Jones', 'Robert Zimmerman', 'Paul Hewson'], answer: 0 },
+                    { q: '¿Qué artista mexicano fue conocido como el "Divo de Juárez"?', options: ['José José', 'Juan Gabriel', 'Vicente Fernández', 'Marco Antonio Solís'], answer: 1 },
+                    { q: '¿Qué banda interpretó el clásico "Hotel California"?', options: ['Fleetwood Mac', 'Eagles', 'Lynyrd Skynyrd', 'Chicago'], answer: 1 },
+                    { q: '¿En qué país nació el compositor Frédéric Chopin?', options: ['Francia', 'Austria', 'Polonia', 'Alemania'], answer: 2 },
+                    { q: '¿Qué tipo de voz femenina es la más aguda en la música clásica?', options: ['Contralto', 'Mezzosoprano', 'Soprano', 'Barítono'], answer: 2 },
+                    { q: '¿Qué productor y rapero fundó el sello Roc-A-Fella Records?', options: ['Dr. Dre', 'Jay-Z', 'Kanye West', 'Puff Daddy'], answer: 1 },
+                    { q: '¿Qué álbum de Michael Jackson es el más vendido de la historia?', options: ['Bad', 'Thriller', 'Dangerous', 'Off the Wall'], answer: 1 }
+                ],
+                dificil: [
+                    { q: '¿En qué año se lanzó el álbum "Thriller" de Michael Jackson?', options: ['1979', '1982', '1984', '1987'], answer: 1 },
+                    { q: '¿Cuántas teclas tiene un piano de cola estándar?', options: ['76', '84', '88', '92'], answer: 2 },
+                    { q: '¿Quién compuso la ópera "La flauta mágica"?', options: ['Giuseppe Verdi', 'Wolfgang Amadeus Mozart', 'Richard Wagner', 'Giacomo Puccini'], answer: 1 },
+                    { q: '¿Qué músico de jazz compuso el icónico álbum "Kind of Blue" (1959)?', options: ['John Coltrane', 'Miles Davis', 'Duke Ellington', 'Charlie Parker'], answer: 1 },
+                    { q: '¿Qué compositor ruso escribió el ballet "La consagración de la primavera"?', options: ['Chaikovski', 'Ígor Stravinski', 'Serguéi Rajmáninov', 'Dmitri Shostakóvich'], answer: 1 },
+                    { q: '¿Cuántas sinfonías completó oficialmente Ludwig van Beethoven?', options: ['7', '8', '9', '10'], answer: 2 },
+                    { q: '¿Qué guitarrista fundó la banda Van Halen junto a su hermano baterista?', options: ['Steve Vai', 'Eddie Van Halen', 'Randy Rhoads', 'Joe Satriani'], answer: 1 },
+                    { q: '¿En qué año se disolvió oficialmente la banda The Beatles?', options: ['1968', '1970', '1972', '1974'], answer: 1 },
+                    { q: '¿Qué compositor alemán es autor de "El clave bien temperado"?', options: ['Beethoven', 'Johann Sebastian Bach', 'Brahms', 'Schumann'], answer: 1 },
+                    { q: '¿Qué término musical indica tocar o cantar cada vez más fuerte?', options: ['Diminuendo', 'Crescendo', 'Staccato', 'Legato'], answer: 1 },
+                    { q: '¿Qué cantautor recibió el Premio Nobel de Literatura en 2016?', options: ['Leonard Cohen', 'Bob Dylan', 'Paul Simon', 'Nick Cave'], answer: 1 },
+                    { q: '¿En qué tonalidad está escrita la famosa "Quinta Sinfonía" de Beethoven?', options: ['Do menor', 'Re mayor', 'Sol menor', 'La menor'], answer: 0 },
+                    { q: '¿Qué ópera de Giuseppe Verdi incluye el coro "Va, pensiero"?', options: ['Aida', 'Nabucco', 'La Traviata', 'Rigoletto'], answer: 1 },
+                    { q: '¿Quién fue el baterista de la banda Led Zeppelin?', options: ['Keith Moon', 'John Bonham', 'Ginger Baker', 'Neil Peart'], answer: 1 },
+                    { q: '¿Qué instrumento musical toca el célebre músico Yo-Yo Ma?', options: ['Violín', 'Violonchelo', 'Viola', 'Contrabajo'], answer: 1 },
+                    { q: '¿Qué género musical de baile se originó en Buenos Aires en la década de 1960 con Astor Piazzolla?', options: ['Tango nuevo', 'Bossa nova', 'Cumbia villera', 'Milonga eléctrica'], answer: 0 },
+                    { q: '¿Cuántos semitonos forman una octava en el sistema temperado occidental?', options: ['8', '10', '12', '16'], answer: 2 },
+                    { q: '¿Qué banda británica de rock progresivo lanzó "Close to the Edge" en 1972?', options: ['King Crimson', 'Yes', 'Rush', 'Jethro Tull'], answer: 1 },
+                    { q: '¿Cuál es el nombre real del cantante de rock David Bowie?', options: ['David Robert Jones', 'David Richard Lee', 'Robert Thomas', 'Mark Feld'], answer: 0 },
+                    { q: '¿Quién compuso la banda sonora de "El padrino" (1972)?', options: ['Ennio Morricone', 'Nino Rota', 'Jerry Goldsmith', 'Bernard Herrmann'], answer: 1 }
+                ]
+            },
+            general: {
+                facil: [
+                    { q: '¿Cuántos días tiene un año bisiesto?', options: ['364', '365', '366', '367'], answer: 2 },
+                    { q: '¿Cuántos lados tiene un hexágono?', options: ['5', '6', '7', '8'], answer: 1 },
+                    { q: '¿Cuál es el idioma más hablado del mundo por hablantes nativos?', options: ['Inglés', 'Español', 'Chino mandarín', 'Hindi'], answer: 2 },
+                    { q: '¿Cuántos meses del año tienen 31 días?', options: ['5', '6', '7', '8'], answer: 2 },
+                    { q: '¿Cuál es la moneda oficial de Japón?', options: ['Won', 'Yuan', 'Yen', 'Rupia'], answer: 2 },
+                    { q: '¿Qué animal es el mamífero terrestre más grande?', options: ['Rinoceronte', 'Elefante africano', 'Jirafa', 'Hipopótamo'], answer: 1 },
+                    { q: '¿Cuántos minutos tiene una hora y media?', options: ['75', '80', '90', '100'], answer: 2 },
+                    { q: '¿Qué sentido se asocia principalmente con el oído?', options: ['Vista', 'Olfato', 'Audición', 'Gusto'], answer: 2 },
+                    { q: '¿De qué color son las esmeraldas?', options: ['Rojas', 'Azules', 'Verdes', 'Amarillas'], answer: 2 },
+                    { q: '¿Cuántas patas tiene una araña?', options: ['6', '8', '10', '12'], answer: 1 },
+                    { q: '¿Cuál es el ave que no puede volar y es la más grande del mundo?', options: ['Pingüino', 'Avestruz', 'Emú', 'Kiwi'], answer: 1 },
+                    { q: '¿Qué estación sigue a la primavera?', options: ['Otoño', 'Invierno', 'Verano', 'Monzón'], answer: 2 },
+                    { q: '¿Cuántos ceros tiene un millón?', options: ['5', '6', '7', '8'], answer: 1 },
+                    { q: '¿Qué herramienta se utiliza para medir la temperatura corporal?', options: ['Barómetro', 'Termómetro', 'Balanza', 'Cronómetro'], answer: 1 },
+                    { q: '¿Qué animal produce miel?', options: ['Avispa', 'Abeja', 'Mariposa', 'Hormiga'], answer: 1 },
+                    { q: '¿Cuál es la capital de la moda históricamente asociada a Italia?', options: ['Roma', 'Milán', 'Nápoles', 'Florencia'], answer: 1 },
+                    { q: '¿Cuántas vocales tiene el alfabeto español?', options: ['4', '5', '6', '7'], answer: 1 },
+                    { q: '¿Qué bebida se obtiene al fermentar uvas?', options: ['Cerveza', 'Vino', 'Sidra', 'Tequila'], answer: 1 },
+                    { q: '¿En qué dirección sale el sol cada mañana?', options: ['Oeste', 'Norte', 'Sur', 'Este'], answer: 3 },
+                    { q: '¿Qué objeto se usa para orientarse señalando al norte magnético?', options: ['Sextante', 'Brújula', 'Telescopio', 'Anemómetro'], answer: 1 }
+                ],
+                medio: [
+                    { q: '¿Cuántos grados suman los ángulos interiores de un triángulo?', options: ['90°', '180°', '270°', '360°'], answer: 1 },
+                    { q: '¿Cuál es el animal marino más grande que existe en la Tierra?', options: ['Tiburón ballena', 'Ballena azul', 'Cachalote', 'Calamar gigante'], answer: 1 },
+                    { q: '¿Qué bebida típica de México se elabora a partir del agave azul?', options: ['Mezcal', 'Tequila', 'Pulque', 'Sotol'], answer: 1 },
+                    { q: '¿Qué país es famoso por regalar la Estatua de la Libertad a Estados Unidos?', options: ['Reino Unido', 'Francia', 'España', 'Italia'], answer: 1 },
+                    { q: '¿Cuál es la piedra preciosa natural más dura conocida?', options: ['Rubí', 'Zafiro', 'Diamante', 'Cuarzo'], answer: 2 },
+                    { q: '¿Qué organización internacional entrega los premios Nobel?', options: ['ONU', 'Fundación Nobel (Suecia y Noruega)', 'UNESCO', 'Unión Europea'], answer: 1 },
+                    { q: '¿Cuántas caras tiene un dado estándar?', options: ['4', '6', '8', '12'], answer: 1 },
+                    { q: '¿Qué idioma oficial se habla en Brasil?', options: ['Español', 'Portugués', 'Inglés', 'Francés'], answer: 1 },
+                    { q: '¿Cómo se llama el estudio científico de los mapas?', options: ['Topografía', 'Cartografía', 'Geología', 'Oceanografía'], answer: 1 },
+                    { q: '¿Cuántos días dura aproximadamente una gestación humana?', options: ['180 días', '240 días', '280 días', '320 días'], answer: 2 },
+                    { q: '¿Cuál es la moneda oficial de la mayoría de los países de la Unión Europea?', options: ['Libra', 'Franco', 'Euro', 'Corona'], answer: 2 },
+                    { q: '¿Qué ave es símbolo universal de la paz?', options: ['Águila', 'Paloma', 'Búho', 'Cisne'], answer: 1 },
+                    { q: '¿Cuántas estrellas tiene la bandera de los Estados Unidos?', options: ['48', '50', '51', '52'], answer: 1 },
+                    { q: '¿En qué país se originó la receta tradicional de la pizza?', options: ['Grecia', 'Italia', 'Francia', 'España'], answer: 1 },
+                    { q: '¿Cuántos dientes tiene habitualmente un ser humano adulto (incluyendo muelas del juicio)?', options: ['28', '30', '32', '36'], answer: 2 },
+                    { q: '¿Qué animal puede cambiar el color de su piel para camuflarse?', options: ['Iguana', 'Camaleón', 'Gecko', 'Cocodrilo'], answer: 1 },
+                    { q: '¿Cómo se llama la fobia a los espacios cerrados?', options: ['Agorafobia', 'Claustrofobia', 'Acrofobia', 'Aracnofobia'], answer: 1 },
+                    { q: '¿Qué bebida contiene cafeína y se obtiene de granos tostados?', options: ['Té verde', 'Café', 'Mate', 'Kombucha'], answer: 1 },
+                    { q: '¿Cuántos minutos dura un día completo (24 horas)?', options: ['1,200', '1,440', '1,680', '1,800'], answer: 1 },
+                    { q: '¿Cuál es la flor más grande del mundo por diámetro individual?', options: ['Girasol', 'Rafflesia arnoldii', 'Orquídea', 'Loto'], answer: 1 }
+                ],
+                dificil: [
+                    { q: '¿Cuál es el único mamífero capaz de realizar un vuelo verdadero y sostenido?', options: ['Ardilla voladora', 'Murciélago', 'Lémur volador', 'Ornitorrinco'], answer: 1 },
+                    { q: '¿Cuántos corazones tiene un pulpo?', options: ['1', '2', '3', '4'], answer: 2 },
+                    { q: '¿Qué país tiene tres capitales oficiales (ejecutiva, legislativa y judicial)?', options: ['Bolivia', 'Sudáfrica', 'Países Bajos', 'Malasia'], answer: 1 },
+                    { q: '¿Cómo se llama el estudio de las monedas y medallas antiguas?', options: ['Filatelia', 'Numismática', 'Heráldica', 'Epigrafía'], answer: 1 },
+                    { q: '¿Cuál es la fobia o miedo irracional al número 13?', options: ['Triscaidecafobia', 'Aracnofobia', 'Nictofobia', 'Glosofobia'], answer: 0 },
+                    { q: '¿Qué tipo de sangre se considera el "donante universal" de glóbulos rojos?', options: ['AB+', 'O-', 'O+', 'A-'], answer: 1 },
+                    { q: '¿Cuántos huesos tiene un tiburón en su cuerpo?', options: ['0 (es cartílago)', '120', '206', '350'], answer: 0 },
+                    { q: '¿En qué país se otorga el Premio Nobel de la Paz?', options: ['Suecia', 'Noruega', 'Suiza', 'Dinamarca'], answer: 1 },
+                    { q: '¿Qué nombre recibe el colección o estudio de sellos postales?', options: ['Numismática', 'Filatelia', 'Paleografía', 'Vexilología'], answer: 1 },
+                    { q: '¿Cómo se llama el arte y estudio de las banderas?', options: ['Heráldica', 'Vexilología', 'Sigilografía', 'Toponimia'], answer: 1 },
+                    { q: '¿Qué animal posee el cerebro más grande del planeta?', options: ['Elefante africano', 'Ballena azul', 'Cachalote', 'Orca'], answer: 2 },
+                    { q: '¿Qué gas se conoce coloquialmente como "gas de la risa"?', options: ['Dióxido de carbono', 'Óxido nitroso', 'Monóxido de carbono', 'Metano'], answer: 1 },
+                    { q: '¿Cuál es el músculo más potente del cuerpo humano en relación con su tamaño?', options: ['Bíceps', 'Masetero', 'Cuádriceps', 'Glúteo mayor'], answer: 1 },
+                    { q: '¿En qué año se imprimió el primer diccionario de la Real Academia Española?', options: ['1611', '1726-1739', '1780', '1815'], answer: 1 },
+                    { q: '¿Qué significa la expresión latina "Carpe diem"?', options: ['Vive rápido', 'Aprovecha el día', 'Pienso luego existo', 'Sin miedo'], answer: 1 },
+                    { q: '¿Qué animal tiene la presión arterial más alta de los seres vivos?', options: ['Elefante', 'Jirafa', 'Avestruz', 'Hipopótamo'], answer: 1 },
+                    { q: '¿Cuál es el hueso más largo del cuerpo humano?', options: ['Húmero', 'Tibia', 'Fémur', 'Peroné'], answer: 2 },
+                    { q: '¿Qué vitamina sintetiza principalmente la piel humana al exponerse al sol?', options: ['Vitamina A', 'Vitamina C', 'Vitamina D', 'Vitamina K'], answer: 2 },
+                    { q: '¿Qué color de sangre tienen los pulpos y la mayoría de los calamares?', options: ['Roja', 'Azul', 'Verde', 'Transparente'], answer: 1 },
+                    { q: '¿Cuántos lados tiene un dodecágono?', options: ['10', '11', '12', '14'], answer: 2 }
+                ]
+            }
+        };
+
+        /* =====================================================================
+           3. MOTOR DE SONIDO SINTETIZADO (WEB AUDIO API)
+           ===================================================================== */
+        const SoundFX = {
+            ctx: null,
+            enabled: true,
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+
+            tone(freq, type = 'sine', duration = 0.15, volume = 0.15, delay = 0) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+
+                    gain.gain.setValueAtTime(0.001, this.ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(volume, this.ctx.currentTime + delay + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + delay);
+                    osc.stop(this.ctx.currentTime + delay + duration + 0.02);
+                } catch (e) {
+                    // Silenciar errores si el navegador bloquea el audio
+                }
+            },
+
+            tick(urgent = false) {
+                if (urgent) {
+                    this.tone(920, 'triangle', 0.08, 0.16);
+                    this.tone(1180, 'sine', 0.06, 0.09, 0.05);
+                } else {
+                    this.tone(540, 'sine', 0.05, 0.08);
+                }
+            },
+
+            suspense() {
+                this.tone(220, 'sawtooth', 0.5, 0.08, 0);
+                this.tone(330, 'triangle', 0.6, 0.1, 0.05);
+                this.tone(440, 'sine', 0.7, 0.1, 0.1);
+            },
+
+            correct() {
+                this.tone(523.25, 'triangle', 0.25, 0.16, 0);     // C5
+                this.tone(659.25, 'triangle', 0.25, 0.16, 0.11);  // E5
+                this.tone(783.99, 'triangle', 0.35, 0.18, 0.22);  // G5
+                this.tone(1046.5, 'sine', 0.55, 0.2, 0.34);       // C6
+            },
+
+            wrong() {
+                this.tone(240, 'sawtooth', 0.3, 0.14, 0);
+                this.tone(185, 'sawtooth', 0.55, 0.16, 0.22);
+            },
+
+            timeout() {
+                this.tone(320, 'sawtooth', 0.25, 0.15, 0);
+                this.tone(260, 'sawtooth', 0.25, 0.15, 0.18);
+                this.tone(160, 'sawtooth', 0.6, 0.18, 0.36);
+            },
+
+            startRound() {
+                this.tone(261.63, 'sine', 0.2, 0.12, 0);
+                this.tone(392.00, 'sine', 0.2, 0.12, 0.1);
+                this.tone(523.25, 'triangle', 0.35, 0.15, 0.2);
+            }
+        };
+
+        /* =====================================================================
+           4. ESTADO DE LA APLICACIÓN, HISTORIAL (NO REPETICIÓN) Y DOM
+           ===================================================================== */
+        const STORAGE_KEY = 'caza_el_millon_seen_v1';
+
+        const state = {
+            selectedCategory: null,
+            selectedDifficulty: null,
+            currentQuestion: null,
+            timeLeft: 15,
+            timerInterval: null,
+            isAnswered: false,
+            seenQuestions: {} // { "geografia_facil": [0, 4, 12, ...] }
+        };
+
+        function loadSeenHistory() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                state.seenQuestions = raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                state.seenQuestions = {};
+            }
+        }
+
+        function saveSeenHistory() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.seenQuestions));
+            } catch (e) {
+                // Continuar en memoria si localStorage no está disponible
+            }
+        }
+
+        function getDeckKey(catId, diff) {
+            return `${catId}_${diff}`;
+        }
+
+        function getDeckStats(catId, diff) {
+            const total = QUESTIONS_DB[catId][diff].length;
+            const key = getDeckKey(catId, diff);
+            const seen = Array.isArray(state.seenQuestions[key]) ? state.seenQuestions[key] : [];
+            const available = Math.max(0, total - seen.length);
+            return { total, seenCount: seen.length, available };
+        }
+
+        const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 34; // ~213.628
+
+        const el = {
+            setupScreen: document.getElementById('setupScreen'),
+            gameScreen: document.getElementById('gameScreen'),
+            categoriesGrid: document.getElementById('categoriesGrid'),
+            diffButtons: document.querySelectorAll('.diff-btn'),
+            startBtn: document.getElementById('startBtn'),
+            setupHint: document.getElementById('setupHint'),
+            deckStatusHome: document.getElementById('deckStatusHome'),
+            resetAllBtn: document.getElementById('resetAllBtn'),
+            resetConfirmMsg: document.getElementById('resetConfirmMsg'),
+            badgeCategory: document.getElementById('badgeCategory'),
+            badgeDifficulty: document.getElementById('badgeDifficulty'),
+            badgeRemaining: document.getElementById('badgeRemaining'),
+            deckNotice: document.getElementById('deckNotice'),
+            timerContainer: document.getElementById('timerContainer'),
+            timerCircle: document.getElementById('timerCircle'),
+            timerNumber: document.getElementById('timerNumber'),
+            questionText: document.getElementById('questionText'),
+            optionsGrid: document.getElementById('optionsGrid'),
+            resultBanner: document.getElementById('resultBanner'),
+            postRoundActions: document.getElementById('postRoundActions'),
+            replaySameBtn: document.getElementById('replaySameBtn'),
+            backHomeBtn: document.getElementById('backHomeBtn'),
+            soundToggle: document.getElementById('soundToggle'),
+            soundIcon: document.getElementById('soundIcon'),
+            soundText: document.getElementById('soundText')
+        };
+
+        /* =====================================================================
+           5. RENDERIZADO DE PANTALLA DE SELECCIÓN
+           ===================================================================== */
+        function renderCategories() {
+            el.categoriesGrid.innerHTML = '';
+            CATEGORIES.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.cat = cat.id;
+                btn.className = 'category-card rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5 min-h-[108px]';
+                btn.innerHTML = `
+                    <div class="w-11 h-11 rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-center shadow-inner">
+                        <i class="ph-fill ${cat.icon} ${cat.color} text-2xl"></i>
+                    </div>
+                    <span class="font-semibold text-xs sm:text-sm text-slate-100 leading-tight">${cat.name}</span>
+                `;
+                btn.addEventListener('click', () => selectCategory(cat.id));
+                el.categoriesGrid.appendChild(btn);
+            });
+        }
+
+        function selectCategory(catId) {
+            state.selectedCategory = catId;
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.classList.toggle('selected', card.dataset.cat === catId);
+            });
+            SoundFX.tone(600, 'sine', 0.06, 0.08);
+            updateStartButton();
+        }
+
+        function selectDifficulty(diff) {
+            state.selectedDifficulty = diff;
+            el.diffButtons.forEach(btn => {
+                btn.classList.remove('selected-facil', 'selected-medio', 'selected-dificil');
+                if (btn.dataset.diff === diff) {
+                    btn.classList.add(`selected-${diff}`);
+                }
+            });
+            SoundFX.tone(680, 'sine', 0.06, 0.08);
+            updateStartButton();
+        }
+
+        function updateStartButton() {
+            const ready = Boolean(state.selectedCategory && state.selectedDifficulty);
+            el.startBtn.disabled = !ready;
+            if (ready) {
+                const stats = getDeckStats(state.selectedCategory, state.selectedDifficulty);
+                el.setupHint.textContent = '¡Listo! Presiona Iniciar Ronda cuando quieras';
+                el.setupHint.classList.add('text-amber-300/90');
+                el.setupHint.classList.remove('text-slate-400');
+
+                if (stats.available === 0) {
+                    el.deckStatusHome.textContent = `0/${stats.total} disponibles — se reiniciará el mazo al jugar`;
+                } else {
+                    el.deckStatusHome.textContent = `${stats.available}/${stats.total} disponibles sin repetir`;
+                }
+                el.deckStatusHome.classList.remove('hidden');
+            } else {
+                el.setupHint.textContent = 'Selecciona una categoría y una dificultad para comenzar';
+                el.setupHint.classList.remove('text-amber-300/90');
+                el.setupHint.classList.add('text-slate-400');
+                el.deckStatusHome.classList.add('hidden');
+            }
+        }
+
+        /* =====================================================================
+           6. LÓGICA DE RONDA Y TEMPORIZADOR (15 SEGUNDOS)
+           ===================================================================== */
+        function pickUniqueQuestion(catId, diff) {
+            const pool = QUESTIONS_DB[catId][diff];
+            const key = getDeckKey(catId, diff);
+            if (!Array.isArray(state.seenQuestions[key])) {
+                state.seenQuestions[key] = [];
+            }
+
+            let wasReset = false;
+            if (state.seenQuestions[key].length >= pool.length) {
+                state.seenQuestions[key] = [];
+                wasReset = true;
+            }
+
+            const unseenIndices = [];
+            for (let i = 0; i < pool.length; i++) {
+                if (!state.seenQuestions[key].includes(i)) {
+                    unseenIndices.push(i);
+                }
+            }
+
+            const chosenIdx = unseenIndices[Math.floor(Math.random() * unseenIndices.length)];
+            state.seenQuestions[key].push(chosenIdx);
+            saveSeenHistory();
+
+            const remainingAfter = pool.length - state.seenQuestions[key].length;
+            return {
+                question: pool[chosenIdx],
+                wasReset,
+                remainingAfter,
+                total: pool.length
+            };
+        }
+
+        function startRound() {
+            if (!state.selectedCategory || !state.selectedDifficulty) return;
+
+            SoundFX.init();
+            SoundFX.startRound();
+
+            state.isAnswered = false;
+            state.timeLeft = 15;
+
+            const picked = pickUniqueQuestion(state.selectedCategory, state.selectedDifficulty);
+            state.currentQuestion = picked.question;
+
+            // Actualizar etiquetas
+            const cat = CATEGORIES.find(c => c.id === state.selectedCategory);
+            const diff = DIFF_META[state.selectedDifficulty];
+
+            el.badgeCategory.innerHTML = `<i class="ph-fill ${cat.icon} ${cat.color} text-base"></i><span>${cat.name}</span>`;
+            el.badgeDifficulty.className = `inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold border ${diff.classes}`;
+            el.badgeDifficulty.innerHTML = `<i class="ph-fill ${diff.icon}"></i><span>${diff.label}</span>`;
+            el.badgeRemaining.innerHTML = `<i class="ph-fill ph-stack text-cyan-400"></i><span>${picked.remainingAfter}/${picked.total} disponibles</span>`;
+
+            if (picked.wasReset) {
+                el.deckNotice.textContent = '¡Completaste todas las preguntas de este nivel! Reiniciando mazo...';
+                el.deckNotice.classList.remove('hidden');
+            } else {
+                el.deckNotice.classList.add('hidden');
+            }
+
+            // Mostrar pregunta y opciones
+            el.questionText.textContent = state.currentQuestion.q;
+            el.optionsGrid.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            state.currentQuestion.options.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.index = index;
+                btn.className = 'answer-btn w-full px-7 sm:px-9 py-4 text-left flex items-center gap-3 text-white';
+                btn.innerHTML = `
+                    <span class="font-display font-bold text-amber-400 text-xl sm:text-2xl shrink-0">${letters[index]}:</span>
+                    <span class="text-sm sm:text-base font-medium leading-snug">${optText}</span>
+                `;
+                btn.addEventListener('click', () => handleAnswer(index, btn));
+                el.optionsGrid.appendChild(btn);
+            });
+
+            // Ocultar banners previos
+            el.resultBanner.classList.add('hidden');
+            el.postRoundActions.classList.add('hidden');
+            el.postRoundActions.classList.remove('flex');
+
+            // Cambiar de pantalla
+            el.setupScreen.classList.add('hidden');
+            el.gameScreen.classList.remove('hidden');
+
+            // Iniciar temporizador
+            updateTimerUI();
+            clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(() => {
+                state.timeLeft -= 1;
+                updateTimerUI();
+
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                    handleTimeout();
+                } else {
+                    SoundFX.tick(state.timeLeft <= 5);
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const safeTime = Math.max(0, state.timeLeft);
+            el.timerNumber.textContent = safeTime;
+
+            const progress = (15 - safeTime) / 15;
+            el.timerCircle.style.strokeDashoffset = CIRCLE_CIRCUMFERENCE * progress;
+
+            if (safeTime <= 3) {
+                el.timerCircle.style.stroke = '#ef4444'; // Rojo crítico
+                el.timerNumber.className = 'font-display font-bold text-3xl text-rose-400 absolute leading-none';
+                el.timerContainer.classList.add('timer-urgent');
+            } else if (safeTime <= 5) {
+                el.timerCircle.style.stroke = '#f59e0b'; // Amarillo/Ámbar alerta
+                el.timerNumber.className = 'font-display font-bold text-3xl text-amber-300 absolute leading-none';
+                el.timerContainer.classList.add('timer-urgent');
+            } else {
+                el.timerCircle.style.stroke = '#22d3ee'; // Cian neón
+                el.timerNumber.className = 'font-display font-bold text-3xl text-white absolute leading-none';
+                el.timerContainer.classList.remove('timer-urgent');
+            }
+        }
+
+        function lockAllOptions() {
+            el.optionsGrid.querySelectorAll('button').forEach(b => b.disabled = true);
+        }
+
+        function handleAnswer(selectedIndex, selectedBtn) {
+            if (state.isAnswered) return;
+            state.isAnswered = true;
+
+            clearInterval(state.timerInterval);
+            el.timerContainer.classList.remove('timer-urgent');
+            lockAllOptions();
+
+            // Efecto de suspenso en naranja
+            selectedBtn.classList.add('answer-suspense');
+            SoundFX.suspense();
+
+            const correctIndex = state.currentQuestion.answer;
+            const buttons = el.optionsGrid.querySelectorAll('button');
+
+            setTimeout(() => {
+                selectedBtn.classList.remove('answer-suspense');
+
+                if (selectedIndex === correctIndex) {
+                    selectedBtn.classList.add('answer-correct');
+                    SoundFX.correct();
+                    showResultBanner('¡RESPUESTA CORRECTA!', 'bg-emerald-500/20 border-emerald-400/70 text-emerald-300');
+                } else {
+                    selectedBtn.classList.add('answer-wrong');
+                    buttons[correctIndex].classList.add('answer-correct');
+                    SoundFX.wrong();
+                    showResultBanner('RESPUESTA INCORRECTA', 'bg-rose-500/20 border-rose-400/70 text-rose-300');
+                }
+
+                showPostRoundActions();
+            }, 1300);
+        }
+
+        function handleTimeout() {
+            if (state.isAnswered) return;
+            state.isAnswered = true;
+
+            el.timerContainer.classList.remove('timer-urgent');
+            lockAllOptions();
+
+            const correctIndex = state.currentQuestion.answer;
+            const buttons = el.optionsGrid.querySelectorAll('button');
+            buttons[correctIndex].classList.add('answer-correct');
+
+            SoundFX.timeout();
+            showResultBanner('¡TIEMPO AGOTADO!', 'bg-amber-500/20 border-amber-400/70 text-amber-300');
+            showPostRoundActions();
+        }
+
+        function showResultBanner(text, classes) {
+            el.resultBanner.textContent = text;
+            el.resultBanner.className = `text-center py-3 px-5 rounded-xl border mb-5 font-display text-xl sm:text-2xl font-bold tracking-wide fade-in ${classes}`;
+            el.resultBanner.classList.remove('hidden');
+        }
+
+        function showPostRoundActions() {
+            el.postRoundActions.classList.remove('hidden');
+            el.postRoundActions.classList.add('flex');
+        }
+
+        function backToHome() {
+            clearInterval(state.timerInterval);
+            el.timerContainer.classList.remove('timer-urgent');
+            el.gameScreen.classList.add('hidden');
+            el.setupScreen.classList.remove('hidden');
+            updateStartButton();
+        }
+
+        /* =====================================================================
+           7. EVENTOS INICIALES
+           ===================================================================== */
+        el.diffButtons.forEach(btn => {
+            btn.addEventListener('click', () => selectDifficulty(btn.dataset.diff));
+        });
+
+        el.startBtn.addEventListener('click', startRound);
+        el.replaySameBtn.addEventListener('click', startRound);
+        el.backHomeBtn.addEventListener('click', backToHome);
+
+        el.resetAllBtn.addEventListener('click', () => {
+            state.seenQuestions = {};
+            saveSeenHistory();
+            updateStartButton();
+            SoundFX.tone(520, 'sine', 0.08, 0.1);
+            el.resetConfirmMsg.textContent = 'Historial reiniciado: todas las 480 preguntas están disponibles nuevamente.';
+            el.resetConfirmMsg.classList.remove('hidden');
+            setTimeout(() => {
+                el.resetConfirmMsg.classList.add('hidden');
+            }, 3500);
+        });
+
+        el.soundToggle.addEventListener('click', () => {
+            SoundFX.enabled = !SoundFX.enabled;
+            if (SoundFX.enabled) {
+                el.soundIcon.className = 'ph-fill ph-speaker-high text-lg';
+                el.soundText.textContent = 'Sonido: ON';
+                SoundFX.tone(660, 'sine', 0.08, 0.1);
+            } else {
+                el.soundIcon.className = 'ph-fill ph-speaker-slash text-lg';
+                el.soundText.textContent = 'Sonido: OFF';
+            }
+        });
+
+        // Inicializar app
+        loadSeenHistory();
+        renderCategories();
+    </script>
+</body>
+</html>
